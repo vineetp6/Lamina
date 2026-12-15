@@ -1,0 +1,27 @@
+[package]
+name = "lamina-render"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lamina-scene.workspace = true
+kurbo.workspace = true
+peniko.workspace = true
+vello.workspace = true
+wgpu.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+criterion.workspace = true
+resvg.workspace = true
+lamina-svg.workspace = true
+
+
+[[bench]]
+name = "frame"
+harness = false

@@ -1,0 +1,39 @@
+[package]
+name = "lamina-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+build = "build.rs"
+
+[lints]
+workspace = true
+
+[lib]
+name = "lamina_app"
+path = "src/lib.rs"
+
+[[bin]]
+name = "lamina-app"
+path = "src/main.rs"
+
+[dependencies]
+lamina-geom.workspace = true
+lamina-scene.workspace = true
+lamina-doc.workspace = true
+lamina-format.workspace = true
+lamina-render.workspace = true
+lamina-svg.workspace = true
+lamina-editor.workspace = true
+kurbo.workspace = true
+serde.workspace = true
+specta.workspace = true
+tauri.workspace = true
+tauri-specta.workspace = true
+specta-typescript.workspace = true
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

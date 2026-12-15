@@ -1,0 +1,58 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/lamina-geom",
+    "crates/lamina-scene",
+    "crates/lamina-doc",
+    "crates/lamina-format",
+    "crates/lamina-render",
+    "crates/lamina-svg",
+    "crates/lamina-editor",
+    "crates/lamina-app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+# Internal crates
+lamina-geom = { path = "crates/lamina-geom" }
+lamina-scene = { path = "crates/lamina-scene" }
+lamina-doc = { path = "crates/lamina-doc" }
+lamina-format = { path = "crates/lamina-format" }
+lamina-render = { path = "crates/lamina-render" }
+lamina-svg = { path = "crates/lamina-svg" }
+lamina-editor = { path = "crates/lamina-editor" }
+
+# Graphics stack. vello 0.12 requires peniko 0.6 (which re-exports kurbo 0.13) and wgpu 30.
+# Bump these together.
+kurbo = "0.13"
+peniko = "0.6"
+vello = "0.12"
+wgpu = "30"
+
+# Data
+slotmap = "1"
+serde = { version = "1", features = ["derive"] }
+rmp-serde = "1"
+rusqlite = { version = "0.44", features = ["bundled"] }
+specta = { version = "=2.0.0-rc.22", features = ["derive"] }
+
+# App shell. tauri-specta rc.21 is the release built against specta rc.22, and
+# specta-typescript 0.0.9 is the matching exporter. Bump these together with `specta`.
+tauri = "2"
+tauri-build = "2"
+tauri-specta = { version = "=2.0.0-rc.21", features = ["derive", "typescript"] }
+specta-typescript = "=0.0.9"
+
+# Dev and test
+proptest = "1"
+insta = "1"
+resvg = "0.51"
+criterion = "0.8"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }

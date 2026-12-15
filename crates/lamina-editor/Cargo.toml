@@ -1,0 +1,20 @@
+[package]
+name = "lamina-editor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lamina-geom.workspace = true
+lamina-scene.workspace = true
+lamina-doc.workspace = true
+kurbo.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+criterion.workspace = true
+
