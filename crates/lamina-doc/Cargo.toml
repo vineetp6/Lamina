@@ -11,9 +11,14 @@ workspace = true
 [dependencies]
 lamina-geom.workspace = true
 lamina-scene.workspace = true
+lamina-color.workspace = true
+lamina-layout.workspace = true
+lamina-text.workspace = true
+lamina-proto = { path = "../lamina-proto" }
 kurbo.workspace = true
 serde.workspace = true
 rmp-serde.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true

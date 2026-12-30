@@ -1,0 +1,21 @@
+---
+source: crates/lamina-inspect/tests/snippets.rs
+expression: "out.join(\"\\n---\\n\")"
+---
+Click | Slide in | 250ms | cubic-bezier
+transition: transform 250ms cubic-bezier(0.2, 0, 0, 1);
+animation: lamina-slide-in-left 250ms cubic-bezier(0.2, 0, 0, 1) both;
+@keyframes lamina-slide-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: translate(0, 0); }
+}
+None
+---
+After 500 ms | Dissolve | 729ms | spring
+transition: opacity 729ms linear(0, 0.024, 0.083, 0.16, 0.246, 0.334, 0.418, 0.496, 0.568, 0.631, 0.688, 0.737, 0.779, 0.815, 0.846, 0.872, 0.894, 0.912, 0.928, 0.941, 0.951, 0.96, 0.967, 0.973, 0.978, 0.982, 0.986, 0.988, 0.991, 0.992, 0.994, 0.995, 0.996, 0.997, 0.997, 0.998, 0.998, 0.999, 0.999, 0.999, 1) 500ms;
+animation: lamina-dissolve 729ms linear(0, 0.024, 0.083, 0.16, 0.246, 0.334, 0.418, 0.496, 0.568, 0.631, 0.688, 0.737, 0.779, 0.815, 0.846, 0.872, 0.894, 0.912, 0.928, 0.941, 0.951, 0.96, 0.967, 0.973, 0.978, 0.982, 0.986, 0.988, 0.991, 0.992, 0.994, 0.995, 0.996, 0.997, 0.997, 0.998, 0.998, 0.999, 0.999, 0.999, 1) 500ms both;
+@keyframes lamina-dissolve {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+Some(SpringSpec { mass: 1.0, stiffness: 170.0, damping: 26.0, damping_ratio: 0.9970544855015815, settle_ms: 729 })

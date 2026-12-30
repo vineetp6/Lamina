@@ -1,0 +1,13 @@
+---
+source: crates/lamina-inspect/tests/snippets.rs
+expression: "inspect_node(&f.model, f.button).unwrap().css"
+---
+.button {
+  flex: 0 0 40px;
+  width: 120px;
+  min-width: 80px;
+  max-width: 200px;
+  background: #ffffff;
+  border: 2px solid #000000;
+  border-radius: 8px;
+}

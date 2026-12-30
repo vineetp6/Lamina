@@ -236,6 +236,7 @@ fn white_opts() -> RenderOptions {
         pixel_grid: false,
         background: Rgba::new(1.0, 1.0, 1.0, 1.0),
         artboard_fill: Rgba::new(1.0, 1.0, 1.0, 1.0),
+        show_production: false,
     }
 }
 

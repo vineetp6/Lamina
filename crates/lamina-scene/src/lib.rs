@@ -11,8 +11,46 @@ use kurbo::{Affine, BezPath, ParamCurveNearest, Point, Rect, Shape, Size};
 use lamina_geom::SubPath;
 use serde::{Deserialize, Serialize};
 
+mod adjustment;
+mod annotation;
+mod appearance;
+mod cycles;
+mod effects;
+mod geometry_op;
+mod model;
+mod node_props;
+mod pattern_fill;
+mod proto;
+mod purge;
+mod resolved;
+mod text;
+mod types;
+mod width_profile;
+
 pub use kurbo;
 pub use lamina_geom;
+pub use adjustment::{
+    identity_curve, AdjustmentKind, ColorRange, CurvePoint, GradientStop, Lut3d, SelectiveRange, MAX_LUT_SIZE,
+};
+pub use annotation::{Annotation, AnnotationId, AnnotationKind, AnnotationStatus};
+pub use appearance::{effective_items, AppearanceItem, AppearanceStroke, ItemKind, ItemRef};
+pub use cycles::{alias_would_cycle, find_alias_cycle, find_instance_cycle};
+pub use effects::{FilterSpec, FrequencyPart, RadialKind, StrokeSide, StyleColor, StyleSpec, MAX_EFFECT_EXTENT};
+pub use geometry_op::GeometryOp;
+pub use model::*;
+pub use node_props::{apply_node_property, format_hex_color, format_transform, parse_hex_color, validate_node_property, NODE_PROPERTIES};
+pub use pattern_fill::PatternFill;
+pub mod symbols;
+mod production;
+pub use production::{dieline_tag, dielines, is_production_layer, production_tag};
+pub use proto::{Action, BinOp, Direction, Easing, Expr, OverlayPosition, ProtoValue, Transition, Trigger, VarType};
+pub use purge::{purge_refs, purge_refs_with_worlds, restore_refs, PurgedRefs};
+pub use resolved::{join_path, ResolvedNode};
+pub use text::*;
+pub use types::*;
+pub use width_profile::{SavedWidthProfile, WidthProfileId};
+mod slices;
+pub use slices::{output_size, Slice, SliceFormat, SliceId, SliceOutput, SliceScale, SliceSource, BASE_DPI, MAX_OUTPUT_SIDE};
 
 /// Stable, unique Node identifier.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -93,13 +131,51 @@ pub enum NodeKind {
         fill: Option<Fill>,
         stroke: Option<Stroke>,
     },
+    Page { spread: Option<SpreadId>, parent_page: Option<NodeId>, overrides: Vec<Override> },
+    Frame { size: Size, clip: bool, constraints: Option<Pin>, layout: Option<AutoLayout> },
+    Section { label: String, collapsed: bool },
+    RasterLayer { image: BlobRef, tiles: TileMeta, alpha_lock: bool },
+    SmartContainer { content: ContentRef, filters: Vec<SmartFilter>, warp: Option<PerspectiveWarp> },
+    Adjustment { kind: AdjustmentKind },
+    TextFrame { story: StoryId, column: ColumnSpec, auto_size: AutoSize, thread_next: Option<NodeId> },
+    Component { variants: VariantMatrix, props: Vec<PropDef>, slots: Vec<SlotDef> },
+    Instance {
+        component: NodeId,
+        variant: VariantSel,
+        overrides: Vec<Override>,
+        prop_values: Vec<PropValue>,
+        slots: Vec<SlotFill>,
+    },
+    SymbolInstance { symbol: SymbolId, tint: Option<Rgba>, overrides: Vec<Override> },
+    Connector { from: ConnectorAnchor, to: ConnectorAnchor, style: ConnectorStyle, #[serde(default)] props: ConnectorProps },
+    Dieline { tag: DielineTag },
+    Table { grid: TableGrid },
 }
 
 impl NodeKind {
     /// Whether Nodes of this kind may have children.
     pub fn is_container(&self) -> bool {
-        matches!(self, NodeKind::Artboard { .. } | NodeKind::Group)
+        matches!(
+            self,
+            NodeKind::Artboard { .. }
+                | NodeKind::Group
+                | NodeKind::Page { .. }
+                | NodeKind::Frame { .. }
+                | NodeKind::Section { .. }
+                | NodeKind::Component { .. }
+                | NodeKind::Instance { .. }
+                | NodeKind::Dieline { .. }
+        )
     }
+
+    /// Whether Nodes of this kind live directly under the root (and nowhere else).
+    pub fn is_top_level(&self) -> bool {
+        matches!(self, NodeKind::Artboard { .. } | NodeKind::Page { .. } | NodeKind::Section { .. } | NodeKind::Connector { .. })
+    }
+}
+
+fn one() -> f32 {
+    1.0
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -114,6 +190,47 @@ pub struct Node {
     pub parent: Option<NodeId>,
     /// Z-order, bottom to top.
     pub children: Vec<NodeId>,
+    // Fields below were added in schema v2. They come last and carry serde defaults so
+    // v1 files (which lack them) still open.
+    /// Layer opacity, `0.0..=1.0`.
+    #[serde(default = "one")]
+    pub opacity: f32,
+    /// Fill opacity, separate from layer opacity.
+    #[serde(default = "one")]
+    pub fill_opacity: f32,
+    #[serde(default)]
+    pub blend: BlendMode,
+    #[serde(default)]
+    pub mask: Option<MaskRef>,
+    #[serde(default)]
+    pub appearance: Appearance,
+    #[serde(default)]
+    pub a11y: A11yMeta,
+    #[serde(default)]
+    pub bindings: Vec<TokenBinding>,
+    #[serde(default)]
+    pub mode_override: Option<ModeRef>,
+    #[serde(default)]
+    pub swatch_bindings: Vec<SwatchBinding>,
+    /// Variable-width stroke profile (Req 13). When set on a Vector_Path with a stroke, the
+    /// stroke is drawn and exported as a filled outline.
+    #[serde(default)]
+    pub width_profile: Option<lamina_geom::width::WidthProfile>,
+    /// How this Vector_Path's geometry is derived (Req 10.2). `Plain` for hand-made paths.
+    #[serde(default)]
+    pub geometry_op: GeometryOp,
+    /// Story text of a TextFrame (Req 35). None for every other kind.
+    #[serde(default)]
+    pub text: Option<TextContent>,
+    /// How text of other frames wraps around this node (Req 37.5).
+    #[serde(default)]
+    pub text_wrap: TextWrap,
+    /// Overprint flags for this node's fill and stroke (Req 40.1). Default: knockout.
+    #[serde(default)]
+    pub overprint: Overprint,
+    /// Participation in the parent frame's auto-layout (Req 41).
+    #[serde(default)]
+    pub layout_item: LayoutItem,
 }
 
 impl Node {
@@ -128,6 +245,21 @@ impl Node {
             locked: false,
             parent: None,
             children: Vec::new(),
+            opacity: 1.0,
+            fill_opacity: 1.0,
+            blend: BlendMode::Normal,
+            mask: None,
+            appearance: Appearance::default(),
+            a11y: A11yMeta::default(),
+            bindings: Vec::new(),
+            mode_override: None,
+            swatch_bindings: Vec::new(),
+            width_profile: None,
+            geometry_op: GeometryOp::Plain,
+            text: None,
+            text_wrap: TextWrap::default(),
+            overprint: Overprint::default(),
+            layout_item: LayoutItem::default(),
         }
     }
 
@@ -210,6 +342,37 @@ impl Subtree {
     }
 }
 
+/// Kind of a layers panel row, used to pick its icon (Req 23.5, 29.2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LayerKind {
+    Raster,
+    Adjustment,
+    SmartContainer,
+    Group,
+    Vector,
+    Other,
+}
+
+impl LayerKind {
+    pub fn of(kind: &NodeKind) -> Self {
+        match kind {
+            NodeKind::RasterLayer { .. } => Self::Raster,
+            NodeKind::Adjustment { .. } => Self::Adjustment,
+            NodeKind::SmartContainer { .. } => Self::SmartContainer,
+            NodeKind::Group | NodeKind::Artboard { .. } | NodeKind::Frame { .. } | NodeKind::Section { .. } => Self::Group,
+            NodeKind::VectorPath { .. } => Self::Vector,
+            _ => Self::Other,
+        }
+    }
+}
+
+fn section_collapsed(kind: &NodeKind) -> Option<bool> {
+    match kind {
+        NodeKind::Section { collapsed, .. } => Some(*collapsed),
+        _ => None,
+    }
+}
+
 /// One row of the layers panel model.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LayerRow {
@@ -219,6 +382,9 @@ pub struct LayerRow {
     pub name: String,
     pub visible: bool,
     pub locked: bool,
+    pub kind: LayerKind,
+    /// For a Section: whether it is collapsed.
+    pub collapsed: Option<bool>,
 }
 
 /// World-space outline of the sub-paths, or `None` if empty or the result is not finite.
@@ -342,8 +508,7 @@ impl SceneGraph {
             return Err(SceneError::NotAContainer(parent));
         }
         let under_root = parent == self.root;
-        let is_artboard = matches!(child_kind, NodeKind::Artboard { .. });
-        if under_root != is_artboard {
+        if under_root != child_kind.is_top_level() {
             return Err(SceneError::InvalidParentKind);
         }
         Ok(())
@@ -467,11 +632,33 @@ impl SceneGraph {
                 name: n.name.clone(),
                 visible: n.visible,
                 locked: n.locked,
+                kind: LayerKind::of(&n.kind),
+                collapsed: section_collapsed(&n.kind),
             });
             // Push bottom-first so the topmost child pops first.
             stack.extend(n.children.iter().map(|c| (*c, depth + 1)));
         }
         out
+    }
+
+    /// Layers panel rows like [layer_rows](Self::layer_rows), without the descendants of collapsed
+    /// Sections (Req 49.3). A collapsed Section still has its own row.
+    pub fn layer_rows_collapsed(&self) -> Vec<LayerRow> {
+        let mut hidden: std::collections::BTreeSet<NodeId> = std::collections::BTreeSet::new();
+        for r in self.layer_rows() {
+            let parent = self.nodes[&r.id].parent;
+            let under_hidden = parent.is_some_and(|p| hidden.contains(&p) || self.collapsed_section(p));
+            if under_hidden {
+                hidden.insert(r.id);
+            }
+        }
+        self.layer_rows().into_iter().filter(|r| !hidden.contains(&r.id)).collect()
+    }
+
+    /// Whether `id` is a collapsed user Section. Internal Sections (symbol library, layout
+    /// settings) carry an `a11y.role` and are never treated as collapsed here.
+    pub fn collapsed_section(&self, id: NodeId) -> bool {
+        self.nodes.get(&id).is_some_and(|n| n.a11y.role.is_none() && section_collapsed(&n.kind) == Some(true))
     }
 
     /// Move `id` under `new_parent` at `index` (interpreted after `id` is detached from its
@@ -622,6 +809,76 @@ mod tests {
 
     fn ab(g: &mut SceneGraph) -> NodeId {
         g.insert(g.root(), 0, Node::artboard("A", Size::new(100.0, 100.0))).unwrap()
+    }
+
+    /// The v1 Node layout, used to check that v1 files still decode.
+    #[derive(Serialize)]
+    struct NodeV1 {
+        id: NodeId,
+        name: String,
+        kind: NodeKind,
+        transform: Affine,
+        visible: bool,
+        locked: bool,
+        parent: Option<NodeId>,
+        children: Vec<NodeId>,
+    }
+
+    #[test]
+    fn v1_node_decodes_with_defaults() {
+        let v1 = NodeV1 {
+            id: NodeId(3),
+            name: "g".into(),
+            kind: NodeKind::Group,
+            transform: Affine::IDENTITY,
+            visible: true,
+            locked: false,
+            parent: Some(NodeId(0)),
+            children: vec![],
+        };
+        let bytes = rmp_serde::to_vec(&v1).unwrap();
+        let n: Node = rmp_serde::from_slice(&bytes).unwrap();
+        assert_eq!((n.opacity, n.fill_opacity, n.blend), (1.0, 1.0, BlendMode::Normal));
+        assert!(n.mask.is_none() && n.bindings.is_empty() && n.mode_override.is_none());
+    }
+
+    #[test]
+    fn extended_nodes_round_trip_and_nest() {
+        let mut n = Node::new("t", NodeKind::Dieline { tag: DielineTag::Crease });
+        n.opacity = 0.5;
+        n.bindings.push(TokenBinding { property: "fill".into(), token: TokenId(2) });
+        let back: Node = rmp_serde::from_slice(&rmp_serde::to_vec(&n).unwrap()).unwrap();
+        assert_eq!(back, n);
+
+        let mut g = SceneGraph::new();
+        let page = g
+            .insert(g.root(), 0, Node::new("p", NodeKind::Page { spread: None, parent_page: None, overrides: vec![] }))
+            .unwrap();
+        let frame = g
+            .insert(
+                page,
+                0,
+                Node::new("f", NodeKind::Frame { size: Size::new(10.0, 10.0), clip: true, constraints: None, layout: None }),
+            )
+            .unwrap();
+        g.insert(frame, 0, Node::vector_path("v", vec![])).unwrap();
+        g.insert(page, 1, Node::new("d", NodeKind::Dieline { tag: DielineTag::Cut })).unwrap();
+        assert!(g.insert(page, 2, Node::group("x")).is_ok());
+        let d = g.layer_rows().iter().find(|r| r.name == "d").unwrap().id;
+        // A Dieline layer holds the production geometry; a vector path is a leaf.
+        let line = g.insert(d, 0, Node::vector_path("cut line", vec![])).unwrap();
+        assert_eq!(g.insert(line, 0, Node::group("bad")), Err(SceneError::NotAContainer(line)));
+        g.validate().unwrap();
+    }
+
+    #[test]
+    fn model_allocates_unique_entity_ids() {
+        let mut m = DocumentModel::new();
+        let a = m.add_swatch("red", Rgba::new(1.0, 0.0, 0.0, 1.0));
+        let b = m.add_guide(GuideAxis::Vertical, 10.0, None);
+        assert_ne!(a.0, b.0);
+        m.set_next_entity_id(1);
+        assert!(m.alloc_entity_id() > b.0);
     }
 
     #[test]

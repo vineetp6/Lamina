@@ -1,0 +1,25 @@
+[package]
+name = "lamina-text"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lamina-scene.workspace = true
+lamina-layout.workspace = true
+kurbo.workspace = true
+regex = { version = "1", default-features = false, features = ["std", "unicode", "perf"] }
+csv.workspace = true
+serde_json.workspace = true
+rustybuzz = "0.20"
+unicode-bidi = "0.3"
+unicode-linebreak = "0.1"
+hyphenation = { version = "0.8", default-features = false, features = ["embed_en-us"] }
+fontdb = { version = "0.23", default-features = false, features = ["fs", "memmap"] }
+
+[dev-dependencies]
+proptest.workspace = true

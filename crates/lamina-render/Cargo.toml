@@ -10,6 +10,12 @@ workspace = true
 
 [dependencies]
 lamina-scene.workspace = true
+lamina-color.workspace = true
+lamina-layout.workspace = true
+lamina-text.workspace = true
+lamina-raster.workspace = true
+lamina-system.workspace = true
+lamina-a11y = { path = "../lamina-a11y" }
 kurbo.workspace = true
 peniko.workspace = true
 vello.workspace = true

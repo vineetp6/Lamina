@@ -1,1 +1,1 @@
-{"default":{"identifier":"default","description":"Permissions for the main window. The app needs no network access.","local":true,"windows":["main"],"permissions":["core:default"]}}
+{"default":{"identifier":"default","description":"Permissions for the main window and the Play Mode window. The app needs no network access.","local":true,"windows":["main","play"],"permissions":["core:default","dialog:default"]}}

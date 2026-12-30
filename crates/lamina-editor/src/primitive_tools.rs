@@ -6,8 +6,8 @@
 
 use kurbo::{Point, Rect};
 use lamina_doc::lamina_scene::{lamina_geom, Fill, Node, NodeId, NodeKind, Rgba, Stroke};
-use lamina_doc::{CommandError, Document, InsertNode};
-use lamina_geom::primitives;
+use lamina_doc::{CommandError, ConvertToPath, Document, InsertNode, SetPathGeometry};
+use lamina_geom::primitives::{self, PrimitiveSpec};
 use lamina_geom::SubPath;
 
 use crate::input::{InputEvent, Key, Modifiers};
@@ -25,6 +25,11 @@ pub enum PrimitiveKind {
     Polygon,
     Star,
     Line,
+    Arc,
+    Pie,
+    Spiral,
+    /// A UI Frame (Req 41). Created under the Artboard rather than as a path.
+    Frame,
 }
 
 impl PrimitiveKind {
@@ -36,6 +41,10 @@ impl PrimitiveKind {
             PrimitiveKind::Polygon => "Polygon",
             PrimitiveKind::Star => "Star",
             PrimitiveKind::Line => "Line",
+            PrimitiveKind::Arc => "Arc",
+            PrimitiveKind::Pie => "Pie",
+            PrimitiveKind::Spiral => "Spiral",
+            PrimitiveKind::Frame => "Frame",
         }
     }
 }
@@ -59,6 +68,19 @@ pub struct PrimitiveTool {
     pub star_points: usize,
     /// Star inner radius as a fraction of the outer radius.
     pub star_inner_ratio: f64,
+    /// Independent corner radii (top-left, top-right, bottom-right, bottom-left) for rounded
+    /// rectangles. When `None`, `corner_radius` applies to every corner (Req 5.1).
+    pub corner_radii: Option<[f64; 4]>,
+    /// Squircle smoothing for rounded rectangles, 0 to 1 (Req 5.2).
+    pub corner_smoothing: f64,
+    /// Arc and pie start angle in radians (0 along +x, clockwise on screen).
+    pub arc_start: f64,
+    /// Arc and pie sweep in radians.
+    pub arc_sweep: f64,
+    /// Spiral turn count (Req 5.6).
+    pub spiral_turns: f64,
+    /// Spiral radius multiplier per turn (Req 5.6).
+    pub spiral_decay: f64,
     pub fill: Option<Fill>,
     pub stroke: Option<Stroke>,
     pub snapper: Snapper,
@@ -68,6 +90,7 @@ pub struct PrimitiveTool {
     pub parent: Option<NodeId>,
     drag: Option<Drag>,
     last_created: Option<NodeId>,
+    last_spec: Option<PrimitiveSpec>,
 }
 
 impl PrimitiveTool {
@@ -78,6 +101,12 @@ impl PrimitiveTool {
             polygon_sides: 6,
             star_points: 5,
             star_inner_ratio: 0.5,
+            corner_radii: None,
+            corner_smoothing: 0.0,
+            arc_start: 0.0,
+            arc_sweep: std::f64::consts::PI,
+            spiral_turns: 3.0,
+            spiral_decay: 0.7,
             fill: Some(Fill { color: Rgba::BLACK, rule: Default::default() }),
             stroke: None,
             snapper: Snapper::default(),
@@ -85,6 +114,7 @@ impl PrimitiveTool {
             parent: None,
             drag: None,
             last_created: None,
+            last_spec: None,
         }
     }
 
@@ -105,32 +135,85 @@ impl PrimitiveTool {
 
     /// Shape for a drag from `start` to `end`, with any Shift constraint already applied to `end`.
     fn shape(&self, start: Point, end: Point) -> SubPath {
+        self.spec(start, end).to_subpath()
+    }
+
+    /// Primitive parameters for a drag from `start` to `end`.
+    fn spec(&self, start: Point, end: Point) -> PrimitiveSpec {
         let rect = Rect::from_points(start, end);
         match self.kind {
-            PrimitiveKind::Rectangle => primitives::rectangle(rect),
-            PrimitiveKind::RoundedRectangle => primitives::rounded_rectangle(rect, self.corner_radius),
-            PrimitiveKind::Ellipse => primitives::ellipse(rect),
-            PrimitiveKind::Polygon => primitives::polygon(start, (end - start).hypot(), self.polygon_sides),
+            PrimitiveKind::Rectangle | PrimitiveKind::Frame => {
+                PrimitiveSpec::Rectangle { rect, radii: [0.0; 4], smoothing: 0.0 }
+            }
+            PrimitiveKind::RoundedRectangle => PrimitiveSpec::Rectangle {
+                rect,
+                radii: self.corner_radii.unwrap_or([self.corner_radius; 4]),
+                smoothing: self.corner_smoothing,
+            },
+            PrimitiveKind::Ellipse => PrimitiveSpec::Ellipse { rect },
+            PrimitiveKind::Polygon => {
+                PrimitiveSpec::Polygon { center: start, radius: (end - start).hypot(), sides: self.polygon_sides }
+            }
             PrimitiveKind::Star => {
                 let outer = (end - start).hypot();
                 let ratio = if self.star_inner_ratio.is_finite() { self.star_inner_ratio.max(0.0) } else { 0.5 };
-                primitives::star(start, outer, outer * ratio, self.star_points)
+                PrimitiveSpec::Star { center: start, outer, inner: outer * ratio, points: self.star_points }
             }
-            PrimitiveKind::Line => primitives::line(start, end),
+            PrimitiveKind::Line => PrimitiveSpec::Line { a: start, b: end },
+            PrimitiveKind::Arc => PrimitiveSpec::Arc { rect, start: self.arc_start, sweep: self.arc_sweep },
+            PrimitiveKind::Pie => PrimitiveSpec::Pie { rect, start: self.arc_start, sweep: self.arc_sweep },
+            PrimitiveKind::Spiral => PrimitiveSpec::Spiral {
+                center: start,
+                turns: self.spiral_turns,
+                decay: self.spiral_decay,
+                start_radius: (end - start).hypot(),
+            },
         }
     }
 
+    /// Parameters of the most recently created primitive, used by the live corner widget and
+    /// Convert to Path.
+    pub fn last_spec(&self) -> Option<&PrimitiveSpec> {
+        self.last_spec.as_ref()
+    }
+
+    /// Live corner widget drag (Req 5.4): sets the radius of `corner` (0 = top-left, clockwise)
+    /// of the last created rectangle from the pointer position and returns the preview shape.
+    /// The document is untouched until [`commit_live_corner`](Self::commit_live_corner).
+    pub fn live_corner_update(&mut self, corner: usize, pointer: Point) -> Option<SubPath> {
+        let Some(PrimitiveSpec::Rectangle { rect, radii, smoothing }) = &mut self.last_spec else { return None };
+        let current = primitives::effective_corner_radii(*rect, *radii, *smoothing);
+        *radii = current;
+        radii[corner % 4] = primitives::corner_radius_from_drag(*rect, corner, pointer);
+        Some(primitives::rounded_rectangle_corners(*rect, *radii, *smoothing))
+    }
+
+    /// Writes the live corner edit to the document as one command.
+    pub fn commit_live_corner(&mut self, doc: &mut Document) -> Result<(), CommandError> {
+        let (Some(id), Some(spec)) = (self.last_created, self.last_spec.as_ref()) else { return Ok(()) };
+        doc.execute(Box::new(SetPathGeometry::new(id, vec![spec.to_subpath()])))
+    }
+
+    /// Convert to Path (Req 5.5): replaces the last created primitive with plain anchors in one
+    /// command. The tool forgets the primitive parameters afterwards.
+    pub fn convert_last_to_path(&mut self, doc: &mut Document) -> Result<(), CommandError> {
+        let (Some(id), Some(spec)) = (self.last_created, self.last_spec.clone()) else { return Ok(()) };
+        doc.execute(Box::new(ConvertToPath::new(id, spec)))?;
+        self.last_spec = None;
+        Ok(())
+    }
     fn constrain(&self, start: Point, end: Point, mods: Modifiers) -> Point {
         if !mods.shift {
             return end;
         }
         match self.kind {
-            PrimitiveKind::Rectangle | PrimitiveKind::RoundedRectangle | PrimitiveKind::Ellipse => {
+            PrimitiveKind::Rectangle | PrimitiveKind::RoundedRectangle | PrimitiveKind::Ellipse | PrimitiveKind::Frame => {
                 primitives::constrain_square(start, end)
             }
             PrimitiveKind::Line => primitives::constrain_line_45(start, end),
             // Radius-based shapes are already regular.
-            PrimitiveKind::Polygon | PrimitiveKind::Star => end,
+            PrimitiveKind::Polygon | PrimitiveKind::Star | PrimitiveKind::Spiral => end,
+            PrimitiveKind::Arc | PrimitiveKind::Pie => primitives::constrain_square(start, end),
         }
     }
 
@@ -157,6 +240,24 @@ impl PrimitiveTool {
             .unwrap_or(root)
     }
 
+    /// Inserts a Frame covering the drag, positioned in the parent's local space, as one command.
+    fn create_frame(&mut self, doc: &mut Document, a: Point, b: Point) -> Result<(), CommandError> {
+        let parent = self.target_parent(doc);
+        let to_local = doc.graph.world_transform(parent).inverse();
+        let (la, lb) = (to_local * a, to_local * b);
+        let r = Rect::from_points(la, lb);
+        let mut node = Node::new(
+            "Frame",
+            NodeKind::Frame { size: kurbo::Size::new(r.width(), r.height()), clip: false, constraints: None, layout: None },
+        );
+        node.transform = kurbo::Affine::translate((r.x0, r.y0));
+        let index = doc.graph.get(parent).map_or(0, |p| p.children.len());
+        doc.execute(Box::new(InsertNode::new(parent, index, node)))?;
+        self.last_created = doc.graph.get(parent).and_then(|p| p.children.last().copied());
+        self.last_spec = None;
+        Ok(())
+    }
+
     /// Process one event. `zoom` is screen pixels per world unit.
     pub fn handle(&mut self, ev: &InputEvent, doc: &mut Document, zoom: f64) -> Result<(), CommandError> {
         let zoom = if zoom.is_finite() && zoom > 0.0 { zoom } else { 1.0 };
@@ -179,12 +280,18 @@ impl PrimitiveTool {
                 if (end - d.start).hypot() * zoom < MIN_DRAG_PX {
                     return Ok(());
                 }
+                if self.kind == PrimitiveKind::Frame {
+                    return self.create_frame(doc, d.start, end);
+                }
+                let spec = self.spec(d.start, end);
                 let node = Node::new(
                     self.kind.name(),
                     NodeKind::VectorPath {
-                        subpaths: vec![self.shape(d.start, end)],
+                        subpaths: vec![spec.to_subpath()],
                         fill: self.fill,
-                        stroke: if self.kind == PrimitiveKind::Line && self.stroke.is_none() {
+                        stroke: if matches!(self.kind, PrimitiveKind::Line | PrimitiveKind::Arc | PrimitiveKind::Spiral)
+                            && self.stroke.is_none()
+                        {
                             Some(Stroke::new(Rgba::BLACK, 1.0))
                         } else {
                             self.stroke
@@ -194,6 +301,7 @@ impl PrimitiveTool {
                 let parent = self.target_parent(doc);
                 let index = doc.graph.get(parent).map_or(0, |p| p.children.len());
                 let cmd = InsertNode::new(parent, index, node);
+                self.last_spec = Some(spec);
                 doc.execute(Box::new(cmd))?;
                 // The command assigns the id on execute; the new Node is the parent's last child.
                 self.last_created = doc.graph.get(parent).and_then(|p| p.children.last().copied());
@@ -264,6 +372,22 @@ mod tests {
     }
 
     #[test]
+    fn frame_tool_creates_one_undoable_frame_under_the_artboard() {
+        let mut d = doc();
+        let before = d.graph.len();
+        let mut t = PrimitiveTool::new(PrimitiveKind::Frame);
+        drag(&mut t, &mut d, (10.0, 20.0), (60.0, 50.0), Modifiers::NONE);
+        assert_eq!(d.graph.len(), before + 1);
+        assert_eq!(d.history.done().len(), 1);
+        let id = t.last_created().unwrap();
+        let n = d.graph.get(id).unwrap();
+        assert!(matches!(n.kind, NodeKind::Frame { size, .. } if size.width == 50.0 && size.height == 30.0));
+        assert!(d.graph.get(n.parent.unwrap()).is_some_and(|p| matches!(p.kind, NodeKind::Artboard { .. })));
+        d.undo().unwrap();
+        assert_eq!(d.graph.len(), before);
+    }
+
+    #[test]
     fn shift_makes_squares_and_45_degree_lines() {
         let mut d = doc();
         let mut t = PrimitiveTool::new(PrimitiveKind::Ellipse);
@@ -319,6 +443,33 @@ mod tests {
         match &d.graph.get(t.last_created().unwrap()).unwrap().kind {
             NodeKind::VectorPath { subpaths, .. } => assert_eq!(subpaths[0].anchors.len(), 14),
             _ => panic!(),
+        }
+    }
+
+    #[test]
+    fn new_primitives_and_corner_widget_and_convert() {
+        let mut d = doc();
+        let mut t = PrimitiveTool::new(PrimitiveKind::RoundedRectangle);
+        t.corner_radii = Some([0.0, 10.0, 20.0, 5.0]);
+        t.corner_smoothing = 0.5;
+        drag(&mut t, &mut d, (0.0, 0.0), (100.0, 60.0), Modifiers::NONE);
+        let id = t.last_created().unwrap();
+        let n = d.history.done().len();
+        let prev = t.live_corner_update(0, Point::new(12.0, 12.0)).unwrap();
+        assert_eq!(d.history.done().len(), n);
+        assert_eq!(prev.anchors.len(), 8);
+        t.commit_live_corner(&mut d).unwrap();
+        assert_eq!(d.history.done().len(), n + 1);
+        t.convert_last_to_path(&mut d).unwrap();
+        assert_eq!(d.history.done().len(), n + 2);
+        assert!(t.last_spec().is_none());
+        let b = path_bounds(&d, id);
+        assert!((b.width() - 100.0).abs() < 1e-9);
+
+        for kind in [PrimitiveKind::Arc, PrimitiveKind::Pie, PrimitiveKind::Spiral] {
+            let mut t = PrimitiveTool::new(kind);
+            drag(&mut t, &mut d, (200.0, 200.0), (260.0, 260.0), Modifiers::NONE);
+            assert!(t.last_created().is_some());
         }
     }
 }

@@ -4,14 +4,70 @@
 
 use std::fmt;
 
+pub mod a11y_cmd;
+pub mod annotation_cmd;
+pub mod adjustment_cmd;
+pub mod appearance;
+pub mod autolayout_cmd;
+pub mod blend;
+pub mod boolean;
+pub mod brand_guidelines;
+pub mod brush_cmd;
+pub mod color_edit;
+pub mod color_settings;
+pub mod comment_cmd;
 pub mod commands;
+pub mod connector_cmd;
+pub mod component_cmd;
+pub mod constraints_cmd;
+pub mod convert;
+pub mod diff;
+pub mod effects_cmd;
 pub mod grouping;
+pub mod insert_anchor;
+pub mod jobs;
+pub mod masks;
+pub mod model_edit;
+pub mod page_cmd;
+pub mod pattern;
+pub mod proto_cmd;
+pub mod raster_import;
+pub mod retouch_cmd;
+pub mod slice_cmd;
+pub mod smart_container;
+pub mod shape_builder;
+pub mod symbols;
+pub mod table_cmd;
+pub mod text_cmd;
+pub mod token_cmd;
+pub mod text_style_cmd;
+pub mod sync;
+pub mod trace_code;
+pub mod warp_cmd;
+pub mod width;
+
+pub use sync::{NoSync, SyncProvider, SyncSession};
 
 pub use commands::{
     deserialize_command, Composite, InsertNode, RemoveNode, Reparent, SetAnchorMode, SetLocked,
-    SetPathGeometry, SetStyle, SetTransform, SetVisibility,
+    SetCompositing, SetPathGeometry, SetStyle, SetTransform, SetVisibility,
 };
+pub use appearance::{
+    expand_appearance_command, offset_path_command, offset_subpaths, ReorderAppearanceItem, SetAppearance,
+};
+pub use autolayout_cmd::{SetAbsolute, SetAutoLayout, SetChildSizing, SetPlayBehavior, SetZIndex};
+pub use constraints_cmd::{ResizeFrame, SetBreakpoints, SetPins};
+pub use color_settings::SetColorSettings;
+pub use convert::ConvertToPath;
 pub use grouping::{Group, Ungroup};
+pub use insert_anchor::InsertAnchor;
+pub use text_cmd::{ConvertToOutlines, CreateTextFrame, EditText, SetTextStyleRun};
+pub use table_cmd::{CreateTable, EditCell, MergeIssue, RunDataMerge, SetTableStyle};
+pub use a11y_cmd::{SetAltText, SetDecorative, SetFocusOrder, SetReadingOrder, SetRole};
+pub use width::SetWidthProfile;
+pub use warp_cmd::{WarpExpand, WarpLive};
+pub use raster_import::{import_raster, ImportRaster};
+pub use trace_code::{CreateCode, SetCode, TraceImage, TraceLayerData};
 pub use lamina_scene;
 use lamina_scene::{NodeId, SceneError, SceneGraph};
 use serde::{Deserialize, Serialize};
@@ -93,6 +149,12 @@ impl History {
     /// Undone commands, in redo order reversed (last element is redone first).
     pub fn undone(&self) -> &[Box<dyn Command>] {
         &self.undone
+    }
+
+    /// Drops the redo branch. Used when an action outside this history (a model command) is
+    /// recorded, so the old redo branch no longer follows from the current state.
+    pub fn clear_redo(&mut self) {
+        self.undone.clear();
     }
 
     pub fn can_undo(&self) -> bool {

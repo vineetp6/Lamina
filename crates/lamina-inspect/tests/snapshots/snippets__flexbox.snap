@@ -1,0 +1,25 @@
+---
+source: crates/lamina-inspect/tests/snippets.rs
+expression: "inspect_node(&f.model, f.card).unwrap().layout_css.unwrap()"
+---
+/* CSS Flexbox */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 24px;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.title {
+  flex: 0 0 auto;
+  align-self: stretch;
+}
+
+.button {
+  flex: 0 0 40px;
+  width: 120px;
+  min-width: 80px;
+  max-width: 200px;
+}

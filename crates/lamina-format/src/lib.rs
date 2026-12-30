@@ -5,8 +5,19 @@
 //! atomic (temp file in the destination folder, `fsync`, rename). Opening checks the format
 //! version and the SQLite integrity before decoding anything.
 
+pub mod blobs;
+pub mod incremental;
 pub mod migrations;
+pub mod raster_store;
 pub mod recovery;
+pub mod schema_v2;
+pub mod snapshots;
+
+pub use blobs::{hash_bytes, AssetRef, Blob, TileEntry};
+pub use incremental::{compact, save_incremental, SaveStats};
+pub use raster_store::{ConnTileStore, MemBlobStore};
+pub use schema_v2::{Entities, Extras};
+pub use snapshots::{create_snapshot, list_snapshots, restore_snapshot, Restored, SnapshotInfo};
 
 pub use recovery::{
     discard_recovery, find_recovery, recovery_path, write_recovery, Autosave, AUTOSAVE_INTERVAL,
@@ -21,7 +32,7 @@ use lamina_scene::{Node, NodeId, NodeKind, SceneGraph};
 use rusqlite::{params, Connection, OpenFlags};
 
 /// Format version written by this build.
-pub const FORMAT_VERSION: u32 = 1;
+pub const FORMAT_VERSION: u32 = 2;
 /// SQLite `application_id` of a Lamina file: the bytes `LAMN`.
 pub const APPLICATION_ID: i32 = 0x4C41_4D4E;
 /// Fixed SQLite page size, so the byte layout does not depend on the platform default.
@@ -93,9 +104,17 @@ fn remove_with_sidecars(path: &Path) {
 /// The database is built in `<path>.tmp`, synced, then renamed over `path`. On failure the
 /// temp file is removed and an existing file at `path` is left untouched.
 pub fn save(doc: &Document, path: &Path) -> Result<()> {
+    save_extended(doc, &Extras::default(), path)
+}
+
+/// Like [`save`], and also writes the document-level entities, blobs, asset references and
+/// tiles in `extras`. Equal inputs produce identical bytes.
+pub fn save_extended(doc: &Document, extras: &Extras, path: &Path) -> Result<()> {
     let tmp = temp_path(path);
     remove_with_sidecars(&tmp);
-    let result = write_database(doc, &tmp).and_then(|()| {
+    // Snapshots live in the file, not in the document: carry them over so a full save keeps them.
+    let carry = snapshots::read_carry(path);
+    let result = write_database(doc, extras, &carry, &tmp).and_then(|()| {
         // Flush the finished file to disk before it becomes visible under its final name.
         OpenOptions::new().write(true).open(&tmp)?.sync_all()?;
         fs::rename(&tmp, path)?;
@@ -111,7 +130,44 @@ fn encode<T: serde::Serialize>(value: &T) -> Result<Vec<u8>> {
     rmp_serde::to_vec(value).map_err(|e| corrupt(format!("cannot encode: {e}")))
 }
 
-fn write_database(doc: &Document, tmp: &Path) -> Result<()> {
+/// One row of the `nodes` table: `(id, parent, sort, body)`.
+pub(crate) type NodeRow = (i64, Option<i64>, i64, Vec<u8>);
+
+/// Encodes every node, in id order (`SceneGraph::iter` yields Nodes in id order).
+pub(crate) fn node_rows(graph: &SceneGraph) -> Result<Vec<NodeRow>> {
+    graph
+        .iter()
+        .map(|n| {
+            let sort = match n.parent.and_then(|p| graph.get(p)) {
+                Some(p) => p.children.iter().position(|c| *c == n.id).unwrap_or(0),
+                None => 0,
+            };
+            Ok((to_i64(n.id.0), n.parent.map(|p| to_i64(p.0)), sort as i64, encode(n)?))
+        })
+        .collect()
+}
+
+/// Applied commands oldest first, then undone commands in redo order.
+pub(crate) fn history_rows(doc: &Document) -> Result<Vec<Vec<u8>>> {
+    let records = doc.history.done().iter().chain(doc.history.undone().iter().rev()).map(|c| c.serialize());
+    records.map(|r| encode(&r)).collect()
+}
+
+pub(crate) fn meta_rows(doc: &Document, extras: &Extras) -> [(&'static str, String); 8] {
+    let done = doc.history.done().len();
+    [
+        ("next_entity_id", extras.entities.next_entity_id.to_string()),
+        ("app_version", env!("CARGO_PKG_VERSION").to_string()),
+        ("doc_name", doc.meta.name.clone()),
+        ("format_version", FORMAT_VERSION.to_string()),
+        ("history_pos", done.to_string()),
+        ("next_id", doc.graph.next_id().to_string()),
+        ("root_id", doc.graph.root().0.to_string()),
+        ("history_len", (done + doc.history.undone().len()).to_string()),
+    ]
+}
+
+fn write_database(doc: &Document, extras: &Extras, carry: &snapshots::Carry, tmp: &Path) -> Result<()> {
     let mut conn = Connection::open(tmp)?;
     // Pragmas that fix the physical layout must run before the first table exists.
     conn.pragma_update(None, "page_size", PAGE_SIZE)?;
@@ -121,50 +177,23 @@ fn write_database(doc: &Document, tmp: &Path) -> Result<()> {
     conn.pragma_update(None, "synchronous", "FULL")?;
 
     let tx = conn.transaction()?;
-    tx.execute_batch(
-        "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
-         CREATE TABLE nodes (id INTEGER PRIMARY KEY, parent INTEGER, sort INTEGER NOT NULL, data BLOB NOT NULL);
-         CREATE TABLE assets (hash TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL) WITHOUT ROWID;
-         CREATE TABLE history (seq INTEGER PRIMARY KEY, data BLOB NOT NULL);",
-    )?;
+    schema_v2::create_tables(&tx)?;
 
-    let graph = &doc.graph;
-    let done = doc.history.done();
-    let undone = doc.history.undone();
     {
         let mut ins = tx.prepare("INSERT INTO nodes (id, parent, sort, data) VALUES (?1, ?2, ?3, ?4)")?;
-        // `SceneGraph::iter` yields Nodes in id order.
-        for n in graph.iter() {
-            let sort = match n.parent.and_then(|p| graph.get(p)) {
-                Some(p) => p.children.iter().position(|c| *c == n.id).unwrap_or(0),
-                None => 0,
-            };
-            let parent = n.parent.map(|p| to_i64(p.0));
-            ins.execute(params![to_i64(n.id.0), parent, sort as i64, encode(n)?])?;
+        for (id, parent, sort, data) in node_rows(&doc.graph)? {
+            ins.execute(params![id, parent, sort, data])?;
         }
-
-        // Applied commands oldest first, then undone commands in redo order.
         let mut ins = tx.prepare("INSERT INTO history (seq, data) VALUES (?1, ?2)")?;
-        let records = done.iter().chain(undone.iter().rev()).map(|c| c.serialize());
-        for (seq, rec) in records.enumerate() {
-            ins.execute(params![seq as i64, encode(&rec)?])?;
+        for (seq, data) in history_rows(doc)?.into_iter().enumerate() {
+            ins.execute(params![seq as i64, data])?;
         }
-    }
-    {
         let mut ins = tx.prepare("INSERT INTO meta (key, value) VALUES (?1, ?2)")?;
-        let rows: [(&str, String); 7] = [
-            ("app_version", env!("CARGO_PKG_VERSION").to_string()),
-            ("doc_name", doc.meta.name.clone()),
-            ("format_version", FORMAT_VERSION.to_string()),
-            ("history_pos", done.len().to_string()),
-            ("next_id", graph.next_id().to_string()),
-            ("root_id", graph.root().0.to_string()),
-            ("history_len", (done.len() + undone.len()).to_string()),
-        ];
-        for (k, v) in rows {
+        for (k, v) in meta_rows(doc, extras) {
             ins.execute(params![k, v])?;
         }
-    }
+    }    schema_v2::write_extras(&tx, extras)?;
+    snapshots::write_carry(&tx, carry)?;
     tx.commit()?;
     conn.close().map_err(|(_, e)| FormatError::from(e))?;
     Ok(())
@@ -185,12 +214,18 @@ fn from_i64(v: i64) -> u64 {
 /// [`FormatError::Corrupt`] for anything that is not a well-formed document. Never returns a
 /// document that fails scene-graph validation.
 pub fn open(path: &Path) -> Result<Document> {
+    read_document(path, false).map(|(doc, _)| doc)
+}
+
+/// Like [`open`], and also returns the entities, blobs, asset references and tiles.
+/// Files in an older format are migrated on a temporary copy; the original is not modified.
+pub fn open_extended(path: &Path) -> Result<(Document, Extras)> {
     read_document(path, false)
 }
 
 /// Copies an older file next to `path`, runs the migration chain on the copy and reads it.
 /// The original file is never modified.
-fn open_migrated(path: &Path, from: u32) -> Result<Document> {
+fn open_migrated(path: &Path, from: u32) -> Result<(Document, Extras)> {
     let mut name = path.file_name().map(|n| n.to_os_string()).unwrap_or_default();
     name.push(".migrate");
     let tmp = path.with_file_name(name);
@@ -205,7 +240,7 @@ fn open_migrated(path: &Path, from: u32) -> Result<Document> {
     result
 }
 
-fn read_document(path: &Path, migrated: bool) -> Result<Document> {
+fn read_document(path: &Path, migrated: bool) -> Result<(Document, Extras)> {
     let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
 
     let app_id: i32 = conn.query_row("PRAGMA application_id", [], |r| r.get(0))?;
@@ -282,7 +317,9 @@ fn read_document(path: &Path, migrated: bool) -> Result<Document> {
     undone.reverse();
     let history = History::from_parts(commands, undone);
 
-    Ok(Document { graph, history, meta: DocMeta { name } })
+    let extras = schema_v2::read_extras(&conn, meta_u64("next_entity_id")?)?;
+
+    Ok((Document { graph, history, meta: DocMeta { name } }, extras))
 }
 
 /// Rejects non-finite numbers (NaN or infinity) in a decoded Node.
@@ -294,6 +331,20 @@ fn check_node(n: &Node) -> Result<()> {
     let ok = match &n.kind {
         NodeKind::Artboard { size } => finite(size.width) && finite(size.height),
         NodeKind::Group => true,
+        // Extended kinds carry no validated geometry yet.
+        NodeKind::Frame { size, .. } => finite(size.width) && finite(size.height),
+        NodeKind::Page { .. }
+        | NodeKind::Section { .. }
+        | NodeKind::RasterLayer { .. }
+        | NodeKind::SmartContainer { .. }
+        | NodeKind::Adjustment { .. }
+        | NodeKind::TextFrame { .. }
+        | NodeKind::Component { .. }
+        | NodeKind::Instance { .. }
+        | NodeKind::SymbolInstance { .. }
+        | NodeKind::Connector { .. }
+        | NodeKind::Dieline { .. }
+        | NodeKind::Table { .. } => true,
         NodeKind::VectorPath { subpaths, fill, stroke } => {
             let geometry = subpaths.iter().flat_map(|s| s.anchors.iter()).all(|a| {
                 [a.pos.x, a.pos.y, a.handle_in.x, a.handle_in.y, a.handle_out.x, a.handle_out.y]
@@ -424,6 +475,126 @@ mod tests {
         let err = open(&path).map(|_| ()).unwrap_err();
         cleanup(&path);
         assert!(matches!(err, FormatError::UnsupportedVersion { found: 99, supported: FORMAT_VERSION }));
+    }
+
+    /// Rewrites a freshly saved file into the version 1 layout.
+    fn downgrade_to_v1(path: &Path) {
+        let conn = Connection::open(path).unwrap();
+        conn.execute_batch(
+            "DROP TABLE entities; DROP TABLE blobs; DROP TABLE asset_refs; DROP TABLE tiles; DROP TABLE snapshots;
+             ALTER TABLE nodes DROP COLUMN rev;
+             DELETE FROM meta WHERE key = 'next_entity_id';
+             UPDATE meta SET value = '1' WHERE key = 'format_version';
+             CREATE TABLE assets (hash TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL) WITHOUT ROWID;
+             INSERT INTO assets VALUES ('legacy-hash', 'image/png', x'010203');
+             PRAGMA user_version = 1;",
+        )
+        .unwrap();
+        conn.close().unwrap();
+    }
+
+    #[test]
+    fn v1_file_opens_through_migration_and_original_is_untouched() {
+        let path = temp_file("v1");
+        let d = sample_doc();
+        save(&d, &path).unwrap();
+        downgrade_to_v1(&path);
+        let before = fs::read(&path).unwrap();
+
+        let (o, extras) = open_extended(&path).unwrap();
+        let after = fs::read(&path).unwrap();
+        let leftover = path.with_file_name(format!("{}.migrate", path.file_name().unwrap().to_string_lossy())).exists();
+        cleanup(&path);
+
+        assert_eq!(before, after);
+        assert!(!leftover);
+        assert_eq!(o.graph, d.graph);
+        assert_eq!(o.meta, d.meta);
+        // The v1 asset moved into the blob store.
+        assert_eq!(extras.blobs.len(), 1);
+        assert_eq!(extras.blobs[0], Blob::new("image/png", vec![1, 2, 3]));
+        assert_eq!(extras.entities, Entities::default());
+    }
+
+    fn sample_extras() -> Extras {
+        use lamina_scene::{GuideAxis, Action, Rgba, Trigger};
+        let mut m = lamina_scene::DocumentModel::new();
+        m.add_swatch("Red", Rgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 });
+        m.add_symbol("Icon", None);
+        m.add_guide(GuideAxis::Vertical, 12.5, None);
+        m.add_token_collection("Colors");
+        m.add_interaction(m.graph.root(), Trigger::Click, Action::Back);
+        m.grids.columns = 12;
+        m.color.working_space = "Display P3".into();
+        m.color.proof_profile = Some("builtin:generic-cmyk".into());
+        m.color.intent = lamina_scene::RenderingIntent::AbsoluteColorimetric;
+        m.color.black_point_compensation = true;
+        m.prefs.units = "mm".into();
+        let image = Blob::new("png", b"big image".to_vec());
+        let tile = Blob::new("raw", b"tile".to_vec());
+        Extras {
+            entities: Entities::from_model(&m),
+            asset_refs: vec![AssetRef { owner: "node:1".into(), blob: image.hash(), link_path: None, mtime: Some(5) }],
+            tiles: vec![TileEntry { image: image.hash(), level: 0, x: 1, y: 2, tile: tile.hash() }],
+            // Listed with duplicates and out of hash order on purpose.
+            blobs: vec![tile.clone(), image.clone(), tile, image],
+        }
+    }
+
+    #[test]
+    fn colour_settings_written_before_bpc_existed_still_decode() {
+        use lamina_scene::{ColorSettings, RenderingIntent};
+        let old = rmp_serde::to_vec(&("Display P3", Some("builtin:srgb"), RenderingIntent::Saturation)).unwrap();
+        let s: ColorSettings = rmp_serde::from_slice(&old).unwrap();
+        assert_eq!(s.working_space, "Display P3");
+        assert_eq!(s.intent, RenderingIntent::Saturation);
+        assert!(!s.black_point_compensation);
+        let new = rmp_serde::to_vec(&ColorSettings { black_point_compensation: true, ..s.clone() }).unwrap();
+        assert!(rmp_serde::from_slice::<ColorSettings>(&new).unwrap().black_point_compensation);
+    }
+
+    #[test]
+    fn extended_data_round_trips_and_blobs_are_deduplicated() {
+        let path = temp_file("ext");
+        let d = sample_doc();
+        let x = sample_extras();
+        save_extended(&d, &x, &path).unwrap();
+        let (o, back) = open_extended(&path).unwrap();
+        cleanup(&path);
+        assert_eq!(o.graph, d.graph);
+        assert_eq!(back.entities, x.entities);
+        assert_eq!(back.asset_refs, x.asset_refs);
+        assert_eq!(back.tiles, x.tiles);
+        assert_eq!(back.blobs.len(), 2);
+        let model = back.entities.into_model(o.graph);
+        assert_eq!(model.swatches.len(), 1);
+        assert_eq!(model.next_entity_id(), x.entities.next_entity_id);
+    }
+
+    #[test]
+    fn extended_save_is_deterministic_regardless_of_blob_order() {
+        let (p1, p2) = (temp_file("e1"), temp_file("e2"));
+        let d = sample_doc();
+        let x = sample_extras();
+        let mut y = x.clone();
+        y.blobs.reverse();
+        save_extended(&d, &x, &p1).unwrap();
+        save_extended(&d, &y, &p2).unwrap();
+        let (b1, b2) = (fs::read(&p1).unwrap(), fs::read(&p2).unwrap());
+        cleanup(&p1);
+        cleanup(&p2);
+        assert_eq!(b1, b2);
+    }
+
+    #[test]
+    fn dangling_tile_reference_is_rejected() {
+        let path = temp_file("dangle");
+        let mut x = sample_extras();
+        x.blobs.clear();
+        save_extended(&sample_doc(), &x, &path).unwrap();
+        let res = open_extended(&path);
+        cleanup(&path);
+        assert!(matches!(res.map(|_| ()), Err(FormatError::Corrupt(_))));
     }
 
     #[test]

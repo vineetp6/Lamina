@@ -21,15 +21,29 @@ path = "src/main.rs"
 lamina-geom.workspace = true
 lamina-scene.workspace = true
 lamina-doc.workspace = true
+lamina-color.workspace = true
 lamina-format.workspace = true
 lamina-render.workspace = true
+lamina-raster.workspace = true
 lamina-svg.workspace = true
 lamina-editor.workspace = true
+lamina-text.workspace = true
+lamina-layout.workspace = true
+lamina-prepress.workspace = true
+lamina-export.workspace = true
+lamina-system.workspace = true
+lamina-inspect = { path = "../lamina-inspect" }
+lamina-a11y = { path = "../lamina-a11y" }
+lamina-proto = { path = "../lamina-proto" }
+image.workspace = true
 kurbo.workspace = true
+notify.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 specta.workspace = true
 tauri.workspace = true
 tauri-specta.workspace = true
+tauri-plugin-dialog.workspace = true
 specta-typescript.workspace = true
 
 [build-dependencies]
@@ -37,3 +51,4 @@ tauri-build.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+image.workspace = true

@@ -1,0 +1,19 @@
+[package]
+name = "lamina-a11y"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lamina-scene.workspace = true
+lamina-color.workspace = true
+lamina-text.workspace = true
+lamina-layout.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

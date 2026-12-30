@@ -1,0 +1,1208 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Implement de Casteljau insertion and healing delete in `lamina-geom`": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211245240
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211266771
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798222577245
+      }
+    ],
+    "1.4 Extend Quick Pen with segment hover, click insertion, resume, close and handle override": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211245487
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798222594242
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798226535417
+      }
+    ],
+    "1.6 Implement smart guides and guide-aware snapping": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211245573
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211683988
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798222577493
+      }
+    ],
+    "1.8 Add native dialogs and UI state fixes": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211245660
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798215713345
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798222578750
+      }
+    ],
+    "1.9 Implement extended primitives": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211245748
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798218859480
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798222579815
+      }
+    ],
+    "1.11 Checkpoint: Phase 1 completion": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211245873
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798226549274
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798226926269
+      }
+    ],
+    "2.1 Extend `lamina-scene` node kinds and document entities": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211245988
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798226960068
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798227361430
+      }
+    ],
+    "2.2 Implement reference purging and cycle checks": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211246151
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798227373640
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798228299700
+      }
+    ],
+    "2.4 Implement the blob store, tiles table and schema v2 migration in `lamina-format`": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211246248
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798227377493
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798228300340
+      }
+    ],
+    "2.5 Implement incremental save, snapshots and branches": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211246344
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798228316327
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798229067830
+      }
+    ],
+    "2.7 Add the optional `SyncProvider` trait and workspace preference": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211246434
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798227382345
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798228301108
+      }
+    ],
+    "2.8 Implement the tile pyramid, scratch cache and GPU tile eviction": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211246527
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798228320673
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798229068555
+      }
+    ],
+    "2.10 Add workspace switching to the UI": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211246628
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798227386175
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798228301582
+      }
+    ],
+    "2.11 Checkpoint: scene graph and file format v2": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211246722
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798229095492
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798229534447
+      }
+    ],
+    "3.1 Implement Boolean operations in `lamina-geom`": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211246952
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798229550405
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798232360634
+      }
+    ],
+    "3.3 Implement the Shape Builder tool": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211247097
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798235960328
+      },
+      {
+        "executionId": "060df354-9c6e-4d6c-be7d-20cfc984be6e",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798292117282
+      }
+    ],
+    "3.4 Implement the Appearance Stack": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211247201
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798229556452
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798232361846
+      }
+    ],
+    "3.6 Implement the Variable Width tool": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211247303
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798229561700
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798232361983
+      }
+    ],
+    "3.8 Implement Symbols, the Pattern Editor and the Blend tool": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211247485
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798232389687
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798235945909
+      }
+    ],
+    "3.10 Implement envelope and mesh warp and Perspective Grids": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211247613
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798229566807
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798232363033
+      }
+    ],
+    "3.12 Implement Image Trace and the QR and barcode generator": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211247736
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798232395454
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798235946774
+      }
+    ],
+    "3.14 Create `lamina-color` with spaces, swatches and Recolor": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211247856
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798229573072
+      },
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798232364065
+      }
+    ],
+    "3.16 Add Phase 2 UI panels and bridge commands": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211248014
+      },
+      {
+        "executionId": "060df354-9c6e-4d6c-be7d-20cfc984be6e",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798292133346
+      },
+      {
+        "executionId": "060df354-9c6e-4d6c-be7d-20cfc984be6e",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798294448035
+      }
+    ],
+    "3.17 Checkpoint: Phase 2": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211248149
+      },
+      {
+        "executionId": "060df354-9c6e-4d6c-be7d-20cfc984be6e",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798294462439
+      },
+      {
+        "executionId": "060df354-9c6e-4d6c-be7d-20cfc984be6e",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798296217136
+      }
+    ],
+    "4.1 Create `lamina-raster` with tiled raster layers": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211248264
+      },
+      {
+        "executionId": "060df354-9c6e-4d6c-be7d-20cfc984be6e",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798296244849
+      },
+      {
+        "executionId": "3d93c85b-125b-4bda-8830-c96171937fdf",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798304200260
+      }
+    ],
+    "4.2 Implement the GPU compositor": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211248364
+      },
+      {
+        "executionId": "3d93c85b-125b-4bda-8830-c96171937fdf",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798304218053
+      },
+      {
+        "executionId": "3d93c85b-125b-4bda-8830-c96171937fdf",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798308118998
+      }
+    ],
+    "4.4 Implement masks and the Channels panel": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211248508
+      },
+      {
+        "executionId": "3d93c85b-125b-4bda-8830-c96171937fdf",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798308143793
+      },
+      {
+        "executionId": "8a102a5c-2ee0-49b1-bc43-67056dfcd393",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798387321851
+      },
+      {
+        "executionId": "8a102a5c-2ee0-49b1-bc43-67056dfcd393",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798391482457
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798394106532
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798395749225
+      }
+    ],
+    "4.6 Implement Smart Containers and perspective mockups": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211248629
+      },
+      {
+        "executionId": "3d93c85b-125b-4bda-8830-c96171937fdf",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798308145945
+      },
+      {
+        "executionId": "737bc7b8-1d4d-4618-9680-fedba9ed718a",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798381054874
+      },
+      {
+        "executionId": "737bc7b8-1d4d-4618-9680-fedba9ed718a",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798381059822
+      },
+      {
+        "executionId": "8a102a5c-2ee0-49b1-bc43-67056dfcd393",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798387304316
+      }
+    ],
+    "4.8 Implement Adjustment Layers": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211248753
+      },
+      {
+        "executionId": "3d93c85b-125b-4bda-8830-c96171937fdf",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798308148849
+      },
+      {
+        "executionId": "737bc7b8-1d4d-4618-9680-fedba9ed718a",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798381055304
+      },
+      {
+        "executionId": "737bc7b8-1d4d-4618-9680-fedba9ed718a",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798381064465
+      },
+      {
+        "executionId": "8a102a5c-2ee0-49b1-bc43-67056dfcd393",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798387322244
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798394116148
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798395750707
+      }
+    ],
+    "4.10 Implement Layer Styles and Smart Filters": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211248865
+      },
+      {
+        "executionId": "3d93c85b-125b-4bda-8830-c96171937fdf",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798308155400
+      },
+      {
+        "executionId": "737bc7b8-1d4d-4618-9680-fedba9ed718a",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798381055476
+      },
+      {
+        "executionId": "737bc7b8-1d4d-4618-9680-fedba9ed718a",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798381069459
+      },
+      {
+        "executionId": "8a102a5c-2ee0-49b1-bc43-67056dfcd393",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798391464186
+      }
+    ],
+    "4.12 Implement selection tools": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211248964
+      },
+      {
+        "executionId": "3d93c85b-125b-4bda-8830-c96171937fdf",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798308160755
+      },
+      {
+        "executionId": "737bc7b8-1d4d-4618-9680-fedba9ed718a",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798381055771
+      },
+      {
+        "executionId": "737bc7b8-1d4d-4618-9680-fedba9ed718a",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798381074889
+      },
+      {
+        "executionId": "8a102a5c-2ee0-49b1-bc43-67056dfcd393",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798387304897
+      }
+    ],
+    "4.14 Implement the Brush Engine and tone tools": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211249071
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798395772089
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798400645421
+      }
+    ],
+    "4.16 Implement retouching tools and the Inpainting hook": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211249242
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798395780367
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798400645622
+      }
+    ],
+    "4.18 Add Pixel workspace UI and golden-image tests": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211249446
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798400666877
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798401735552
+      }
+    ],
+    "4.19 Checkpoint: Phase 3": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211249543
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798401753254
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798402648020
+      }
+    ],
+    "5.1 Create `lamina-layout` page model": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211249644
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798402666069
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798404779569
+      }
+    ],
+    "5.3 Create `lamina-text` shaping and layout": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211249750
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798402675709
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798404780702
+      }
+    ],
+    "5.4 Implement styles, threading, wrap, TOC and footnotes": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211249880
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798404825465
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798407466598
+      }
+    ],
+    "5.6 Implement tables, Data Merge and link watching": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211250067
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798404831906
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798407467650
+      }
+    ],
+    "5.8 Implement the brand guidelines generator and Dielines": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211250230
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798404839605
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798407468663
+      }
+    ],
+    "5.10 Create `lamina-prepress`": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211250717
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798404847041
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798407468909
+      }
+    ],
+    "5.12 Create `lamina-export` PDF writer": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211250815
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798407489777
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798410732763
+      }
+    ],
+    "5.13 Add Layout and Inspect/Prepress workspace UI": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211250983
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798407511838
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798410732952
+      }
+    ],
+    "5.14 Checkpoint: Phase 4": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211251091
+      },
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798410751907
+      },
+      {
+        "executionId": "dcccb45c-b079-4cee-9948-56464f2f6523",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798464310438
+      },
+      {
+        "executionId": "dcccb45c-b079-4cee-9948-56464f2f6523",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798468391140
+      }
+    ],
+    "6.1 Implement the Auto-Layout engine in `lamina-layout`": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211251204
+      },
+      {
+        "executionId": "dcccb45c-b079-4cee-9948-56464f2f6523",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798468411407
+      },
+      {
+        "executionId": "dcccb45c-b079-4cee-9948-56464f2f6523",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798474190331
+      }
+    ],
+    "6.3 Implement pin constraints and breakpoints": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211251306
+      },
+      {
+        "executionId": "dcccb45c-b079-4cee-9948-56464f2f6523",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798474217879
+      },
+      {
+        "executionId": "1bd17f26-503c-415e-8abf-2faf5f7ab71b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798477828791
+      }
+    ],
+    "6.5 Create `lamina-system` components": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211251493
+      },
+      {
+        "executionId": "dcccb45c-b079-4cee-9948-56464f2f6523",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798468425896
+      },
+      {
+        "executionId": "dcccb45c-b079-4cee-9948-56464f2f6523",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798474189970
+      }
+    ],
+    "6.7 Implement W3C DTCG 2025.10 tokens and modes": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211251617
+      },
+      {
+        "executionId": "dcccb45c-b079-4cee-9948-56464f2f6523",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798468429164
+      },
+      {
+        "executionId": "dcccb45c-b079-4cee-9948-56464f2f6523",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798474188504
+      }
+    ],
+    "6.9 Implement token import and export": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211251728
+      },
+      {
+        "executionId": "dcccb45c-b079-4cee-9948-56464f2f6523",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798474208949
+      },
+      {
+        "executionId": "1bd17f26-503c-415e-8abf-2faf5f7ab71b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798482924223
+      }
+    ],
+    "6.11 Add UI workspace panels": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211251825
+      },
+      {
+        "executionId": "1bd17f26-503c-415e-8abf-2faf5f7ab71b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798482953037
+      },
+      {
+        "executionId": "1bd17f26-503c-415e-8abf-2faf5f7ab71b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798486781428
+      }
+    ],
+    "6.12 Checkpoint: Phase 5": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211251917
+      },
+      {
+        "executionId": "1bd17f26-503c-415e-8abf-2faf5f7ab71b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798486800501
+      },
+      {
+        "executionId": "4a30814c-4f02-4e19-8a7d-08a76249860b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798488163868
+      },
+      {
+        "executionId": "4a30814c-4f02-4e19-8a7d-08a76249860b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798489502886
+      }
+    ],
+    "7.1 Create `lamina-proto` interaction model and runtime": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211252026
+      },
+      {
+        "executionId": "4a30814c-4f02-4e19-8a7d-08a76249860b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798489557231
+      },
+      {
+        "executionId": "4a30814c-4f02-4e19-8a7d-08a76249860b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798489597337
+      },
+      {
+        "executionId": "4a30814c-4f02-4e19-8a7d-08a76249860b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798492804934
+      }
+    ],
+    "7.3 Implement transitions, Smart Animate and easing": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211252166
+      },
+      {
+        "executionId": "4a30814c-4f02-4e19-8a7d-08a76249860b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798492841649
+      },
+      {
+        "executionId": "84c4a969-d6b5-49fa-98e1-6883a92f2f25",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798640504577
+      }
+    ],
+    "7.4 Implement Play Mode": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211252265
+      },
+      {
+        "executionId": "84c4a969-d6b5-49fa-98e1-6883a92f2f25",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798642619790
+      },
+      {
+        "executionId": "84c4a969-d6b5-49fa-98e1-6883a92f2f25",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798652560297
+      }
+    ],
+    "7.5 Implement Connectors, Sections, Wireframe Mode and review comments": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211252393
+      },
+      {
+        "executionId": "4a30814c-4f02-4e19-8a7d-08a76249860b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798492875983
+      },
+      {
+        "executionId": "84c4a969-d6b5-49fa-98e1-6883a92f2f25",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798640571956
+      },
+      {
+        "executionId": "84c4a969-d6b5-49fa-98e1-6883a92f2f25",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798640583994
+      },
+      {
+        "executionId": "84c4a969-d6b5-49fa-98e1-6883a92f2f25",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798642604278
+      }
+    ],
+    "7.7 Create `lamina-a11y`": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211252513
+      },
+      {
+        "executionId": "4a30814c-4f02-4e19-8a7d-08a76249860b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798489606406
+      },
+      {
+        "executionId": "4a30814c-4f02-4e19-8a7d-08a76249860b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798492806644
+      }
+    ],
+    "7.9 Implement colour management": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211252622
+      },
+      {
+        "executionId": "4a30814c-4f02-4e19-8a7d-08a76249860b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798489614920
+      },
+      {
+        "executionId": "4a30814c-4f02-4e19-8a7d-08a76249860b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798492803101
+      }
+    ],
+    "7.11 Implement Inspect Mode": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211252812
+      },
+      {
+        "executionId": "4a30814c-4f02-4e19-8a7d-08a76249860b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798492865646
+      },
+      {
+        "executionId": "84c4a969-d6b5-49fa-98e1-6883a92f2f25",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798640572152
+      },
+      {
+        "executionId": "84c4a969-d6b5-49fa-98e1-6883a92f2f25",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798640578031
+      },
+      {
+        "executionId": "84c4a969-d6b5-49fa-98e1-6883a92f2f25",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798642604061
+      }
+    ],
+    "7.12 Implement digital export": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211252938
+      },
+      {
+        "executionId": "4a30814c-4f02-4e19-8a7d-08a76249860b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798492853904
+      },
+      {
+        "executionId": "84c4a969-d6b5-49fa-98e1-6883a92f2f25",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798642601031
+      }
+    ],
+    "7.14 Add job runner with progress and cancellation": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211253046
+      },
+      {
+        "executionId": "4a30814c-4f02-4e19-8a7d-08a76249860b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798489623874
+      },
+      {
+        "executionId": "4a30814c-4f02-4e19-8a7d-08a76249860b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798492805499
+      }
+    ],
+    "7.16 Add open-format checks and performance benchmarks": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211253246
+      },
+      {
+        "executionId": "84c4a969-d6b5-49fa-98e1-6883a92f2f25",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798652588611
+      },
+      {
+        "executionId": "84c4a969-d6b5-49fa-98e1-6883a92f2f25",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798659820114
+      }
+    ],
+    "7.17 Final checkpoint": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798211253357
+      },
+      {
+        "executionId": "84c4a969-d6b5-49fa-98e1-6883a92f2f25",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798659840611
+      },
+      {
+        "executionId": "84c4a969-d6b5-49fa-98e1-6883a92f2f25",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798663136263
+      }
+    ],
+    "1. Phase 1 completion: Quick Pen and editor gaps": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798226926447
+      }
+    ],
+    "2. Unified scene graph v2 and `.lamina` format v2": [
+      {
+        "executionId": "37469ffd-f2a5-4f0c-b1b9-ebaf5a8e0abe",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798229535366
+      }
+    ],
+    "3. Phase 2: Brand vector craft and colour system": [
+      {
+        "executionId": "060df354-9c6e-4d6c-be7d-20cfc984be6e",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798296217386
+      }
+    ],
+    "4. Phase 3: Raster compositing, retouching and mockups": [
+      {
+        "executionId": "a8e2a3c6-1e79-44dc-b4dc-e4617e845ae6",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798402648180
+      }
+    ],
+    "5. Phase 4: Editorial layout, typography and prepress": [
+      {
+        "executionId": "dcccb45c-b079-4cee-9948-56464f2f6523",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798468391468
+      }
+    ],
+    "6. Phase 5: UX auto-layout, components and design tokens": [
+      {
+        "executionId": "4a30814c-4f02-4e19-8a7d-08a76249860b",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798489503106
+      }
+    ],
+    "7. Phase 6: Prototyping, accessibility, inspect and export": [
+      {
+        "executionId": "84c4a969-d6b5-49fa-98e1-6883a92f2f25",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798663136506
+      }
+    ]
+  }
+}

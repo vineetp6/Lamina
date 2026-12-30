@@ -1,4 +1,4 @@
-﻿//! Req 15.4: time to open a 10,000-node `.lamina` file (load half of first-frame time).
+//! Req 15.4: time to open a 10,000-node `.lamina` file (load half of first-frame time).
 
 use criterion::{criterion_group, criterion_main, Criterion};
 use lamina_doc::Document;
@@ -45,5 +45,18 @@ fn open_10k(c: &mut Criterion) {
     let _ = std::fs::remove_file(&path);
 }
 
-criterion_group!(benches, open_10k);
+/// Save of a 10,000-node document (Req 58).
+fn save_10k(c: &mut Criterion) {
+    let doc = doc_with_paths(10_000);
+    let path = std::env::temp_dir().join(format!("lamina-bench-save-{}.lamina", std::process::id()));
+    let mut g = c.benchmark_group("save");
+    g.sample_size(10);
+    g.bench_function("save_10k_nodes", |b| {
+        b.iter(|| lamina_format::save(black_box(&doc), &path).unwrap());
+    });
+    g.finish();
+    let _ = std::fs::remove_file(&path);
+}
+
+criterion_group!(benches, open_10k, save_10k);
 criterion_main!(benches);

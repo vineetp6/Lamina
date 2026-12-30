@@ -1,7 +1,17 @@
-import { commands } from "./bindings";
+import { commands, type LayerKindDto } from "./bindings";
 import { call } from "./bridge";
 import { el } from "./dom";
 import { store } from "./state";
+
+/** Short badge and tooltip for the layer kinds the Pixel workspace shows. */
+export const KIND_BADGES: Record<LayerKindDto, { badge: string; title: string }> = {
+  Raster: { badge: "Px", title: "Raster layer" },
+  Adjustment: { badge: "Adj", title: "Adjustment layer" },
+  SmartContainer: { badge: "Sm", title: "Smart container" },
+  Group: { badge: "Grp", title: "Group" },
+  Vector: { badge: "Vec", title: "Vector" },
+  Other: { badge: "", title: "" },
+};
 
 /** Reloads the layer list from the backend (Req 3.9). */
 export async function refreshLayers(): Promise<void> {
@@ -40,7 +50,10 @@ export function createLayersPanel(): HTMLElement {
       });
       const name = el("span", "layer-name", row.name);
 
-      li.append(vis, lock, name);
+      const info = KIND_BADGES[row.kind];
+      const kind = el("span", `kind-badge kind-${row.kind.toLowerCase()}`, info.badge);
+      kind.title = info.title;
+      li.append(vis, lock, kind, name);
       li.addEventListener("click", async (e) => {
         const ids = e.ctrlKey || e.metaKey
           ? selected.has(row.id)

@@ -1,0 +1,17 @@
+[package]
+name = "lamina-system"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lamina-scene.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+insta.workspace = true

@@ -123,7 +123,9 @@ impl SplineSolver {
     /// `t` outside (0, 1) or a non-finite target.
     pub fn sculpt(path: &mut SubPath, seg: usize, t: f64, target: Point) -> bool {
         if seg >= segment_count(path)
-            || !(t > 0.0 && t < 1.0)
+            || t.is_nan()
+            || t <= 0.0
+            || t >= 1.0
             || !target.x.is_finite()
             || !target.y.is_finite()
         {

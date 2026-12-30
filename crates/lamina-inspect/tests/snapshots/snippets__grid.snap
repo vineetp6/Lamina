@@ -1,0 +1,21 @@
+---
+source: crates/lamina-inspect/tests/snippets.rs
+expression: "inspect_node(&f.model, f.grid).unwrap().layout_css.unwrap()"
+---
+/* CSS Grid */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: 40px auto;
+  gap: 8px;
+  padding: 4px;
+  justify-items: start;
+  align-items: start;
+}
+
+.cell {
+  grid-column: 2 / span 2;
+  grid-row: 1;
+  justify-self: start;
+  align-self: stretch;
+}

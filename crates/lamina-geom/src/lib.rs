@@ -2,9 +2,22 @@
 
 pub use kurbo;
 
+pub mod arrangement;
+pub mod blend;
+pub mod boolean;
+pub mod codes;
 pub mod edit;
+pub mod fit;
+pub mod grid;
+pub mod warp;
+pub mod insert;
+pub mod pattern;
 pub mod primitives;
 pub mod sculpt;
+pub mod stroke;
+pub mod symbol;
+pub mod trace;
+pub mod width;
 
 use kurbo::{BezPath, Point, Vec2};
 use serde::{Deserialize, Serialize};

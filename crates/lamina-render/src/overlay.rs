@@ -102,7 +102,7 @@ pub fn ruler_ticks(vp: &Viewport, axis: Axis) -> Vec<RulerTick> {
         Axis::Horizontal => (vp.size.width, vp.pan.x),
         Axis::Vertical => (vp.size.height, vp.pan.y),
     };
-    if !(len.is_finite() && len > 0.0) || !vp.zoom.is_finite() || vp.zoom <= 0.0 {
+    if (!len.is_finite() || len <= 0.0) || !vp.zoom.is_finite() || vp.zoom <= 0.0 {
         return Vec::new();
     }
     let (major, subs) = ruler_step(vp.zoom);

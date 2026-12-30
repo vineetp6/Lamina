@@ -1,6 +1,6 @@
 {
   "identifier": "default",
-  "description": "Permissions for the main window. The app needs no network access.",
-  "windows": ["main"],
-  "permissions": ["core:default"]
+  "description": "Permissions for the main window and the Play Mode window. The app needs no network access.",
+  "windows": ["main", "play"],
+  "permissions": ["core:default", "dialog:default"]
 }

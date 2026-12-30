@@ -11,7 +11,10 @@ workspace = true
 [dependencies]
 kurbo = { workspace = true, features = ["serde"] }
 serde.workspace = true
+i_overlay.workspace = true
+qrcode = { version = "0.14", default-features = false }
 
 [dev-dependencies]
 proptest.workspace = true
+rqrr = { version = "0.10", default-features = false }
 

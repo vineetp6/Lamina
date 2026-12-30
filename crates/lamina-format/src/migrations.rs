@@ -7,8 +7,8 @@ use crate::{corrupt, Result};
 /// One migration step. `MIGRATIONS[i]` upgrades format version `i + 1` to `i + 2`.
 pub type Step = fn(&Connection) -> Result<()>;
 
-/// Steps from every older version to [`crate::FORMAT_VERSION`]. Empty while version 1 is current.
-pub const MIGRATIONS: &[Step] = &[];
+/// Steps from every older version to [`crate::FORMAT_VERSION`].
+pub const MIGRATIONS: &[Step] = &[crate::schema_v2::migrate_v1_to_v2];
 
 /// Applies the steps from `from` up to `from + steps.len()` inside one transaction, updating
 /// `meta.format_version` and `user_version` as it goes.

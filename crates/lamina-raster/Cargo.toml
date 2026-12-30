@@ -1,0 +1,22 @@
+[package]
+name = "lamina-raster"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+blake3.workspace = true
+lamina-color.workspace = true
+lamina-scene.workspace = true
+image.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+
+[[bench]]
+name = "update"
+harness = false

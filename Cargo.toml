@@ -2,12 +2,22 @@
 resolver = "2"
 members = [
     "crates/lamina-geom",
+    "crates/lamina-color",
     "crates/lamina-scene",
     "crates/lamina-doc",
+    "crates/lamina-layout",
     "crates/lamina-format",
+    "crates/lamina-raster",
     "crates/lamina-render",
     "crates/lamina-svg",
     "crates/lamina-editor",
+    "crates/lamina-text",
+    "crates/lamina-prepress",
+    "crates/lamina-export",
+    "crates/lamina-system",
+    "crates/lamina-proto",
+    "crates/lamina-a11y",
+    "crates/lamina-inspect",
     "crates/lamina-app",
 ]
 
@@ -20,12 +30,19 @@ license = "MIT OR Apache-2.0"
 [workspace.dependencies]
 # Internal crates
 lamina-geom = { path = "crates/lamina-geom" }
+lamina-color = { path = "crates/lamina-color" }
 lamina-scene = { path = "crates/lamina-scene" }
 lamina-doc = { path = "crates/lamina-doc" }
+lamina-layout = { path = "crates/lamina-layout" }
 lamina-format = { path = "crates/lamina-format" }
 lamina-render = { path = "crates/lamina-render" }
 lamina-svg = { path = "crates/lamina-svg" }
 lamina-editor = { path = "crates/lamina-editor" }
+lamina-raster = { path = "crates/lamina-raster" }
+lamina-text = { path = "crates/lamina-text" }
+lamina-prepress = { path = "crates/lamina-prepress" }
+lamina-export = { path = "crates/lamina-export" }
+lamina-system = { path = "crates/lamina-system" }
 
 # Graphics stack. vello 0.12 requires peniko 0.6 (which re-exports kurbo 0.13) and wgpu 30.
 # Bump these together.
@@ -35,10 +52,13 @@ vello = "0.12"
 wgpu = "30"
 
 # Data
-slotmap = "1"
 serde = { version = "1", features = ["derive"] }
 rmp-serde = "1"
+serde_json = { version = "1", features = ["float_roundtrip"] }
+csv = "1"
+notify = "8"
 rusqlite = { version = "0.44", features = ["bundled"] }
+blake3 = { version = "1", default-features = false, features = ["pure"] }
 specta = { version = "=2.0.0-rc.22", features = ["derive"] }
 
 # App shell. tauri-specta rc.21 is the release built against specta rc.22, and
@@ -47,6 +67,13 @@ tauri = "2"
 tauri-build = "2"
 tauri-specta = { version = "=2.0.0-rc.21", features = ["derive", "typescript"] }
 specta-typescript = "=0.0.9"
+tauri-plugin-dialog = "2"
+
+# Raster import (PNG, JPEG and WebP only)
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+
+# Geometry
+i_overlay = "9"
 
 # Dev and test
 proptest = "1"

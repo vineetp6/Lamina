@@ -11,6 +11,7 @@ workspace = true
 [dependencies]
 lamina-geom.workspace = true
 lamina-scene.workspace = true
+lamina-text.workspace = true
 kurbo.workspace = true
 
 [dev-dependencies]

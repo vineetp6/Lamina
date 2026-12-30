@@ -9,6 +9,8 @@ use lamina_doc::lamina_scene::{lamina_geom, NodeId, NodeKind, SceneGraph};
 use lamina_doc::{Command, CommandError, Composite, Document, Group, SetTransform, Ungroup};
 
 use crate::input::{InputEvent, Key, Modifiers};
+use crate::smart_guides::{self, SmartGuideSet, SmartSnapContext};
+use crate::snap::Snapper;
 
 /// Click hit tolerance in screen pixels.
 pub const HIT_TOLERANCE_PX: f64 = 4.0;
@@ -60,6 +62,9 @@ enum State {
 pub struct SelectTool {
     selection: Vec<NodeId>,
     state: State,
+    /// Snap targets for moves; refreshed by the host between gestures.
+    snap: Option<SmartSnapContext>,
+    zoom: f64,
 }
 
 impl Default for SelectTool {
@@ -70,7 +75,7 @@ impl Default for SelectTool {
 
 impl SelectTool {
     pub fn new() -> Self {
-        Self { selection: Vec::new(), state: State::Idle }
+        Self { selection: Vec::new(), state: State::Idle, snap: None, zoom: 1.0 }
     }
 
     /// Selected Nodes in selection order.
@@ -135,6 +140,7 @@ impl SelectTool {
     /// Process one event. `zoom` is screen pixels per world unit.
     pub fn handle(&mut self, ev: &InputEvent, doc: &mut Document, zoom: f64) -> Result<(), CommandError> {
         let zoom = if zoom.is_finite() && zoom > 0.0 { zoom } else { 1.0 };
+        self.zoom = zoom;
         // Undo, redo or external edits may have removed or locked selected Nodes.
         let ids = std::mem::take(&mut self.selection);
         self.set_selection(&doc.graph, ids);
@@ -223,9 +229,56 @@ impl SelectTool {
     }
 
     fn update_drag(&mut self, pos: Point, mods: Modifiers) {
-        if let State::Dragging { gesture, start, bounds, delta, .. } = &mut self.state {
-            *delta = gesture_transform(*gesture, *start, pos, *bounds, mods);
+        if let State::Dragging { gesture, start, bounds, .. } = self.state {
+            let t = self.drag_transform(gesture, start, pos, bounds, mods);
+            if let State::Dragging { delta, .. } = &mut self.state {
+                *delta = t;
+            }
         }
+    }
+
+    /// Gesture transform, with moves corrected to guides, alignments and equal gaps (Req 3).
+    fn drag_transform(&self, g: Gesture, start: Point, pos: Point, bounds: Rect, mods: Modifiers) -> Affine {
+        let t = gesture_transform(g, start, pos, bounds, mods);
+        let (Gesture::Move, Some(ctx)) = (g, &self.snap) else {
+            return t;
+        };
+        let moved = bounds + t.translation();
+        let mut c = ctx.move_correction(moved, self.zoom);
+        if mods.shift {
+            // Keep a constrained axis constrained.
+            if t.translation().x == 0.0 {
+                c.x = 0.0;
+            }
+            if t.translation().y == 0.0 {
+                c.y = 0.0;
+            }
+        }
+        Affine::translate(t.translation() + c)
+    }
+
+    /// Sets (or clears) the snap targets used while moving. Call between gestures.
+    pub fn set_snap_context(&mut self, ctx: Option<SmartSnapContext>) {
+        self.snap = ctx;
+    }
+
+    /// Smart guides and spacing indicators for the move in progress (Req 3.1, 3.2, 34.4).
+    pub fn smart_guides(&self) -> Option<SmartGuideSet> {
+        let State::Dragging { gesture: Gesture::Move, bounds, delta, .. } = &self.state else {
+            return None;
+        };
+        let ctx = self.snap.as_ref().filter(|c| c.snapper.settings.enabled)?;
+        let moved = *bounds + delta.translation();
+        Some(smart_guides::detect(moved, &ctx.others, Snapper::threshold_world(self.zoom)))
+    }
+
+    /// Bounds of the selection including the gesture in progress.
+    pub fn live_selection_bounds(&self, g: &SceneGraph) -> Option<Rect> {
+        let b = self.selection_bounds(g)?;
+        Some(match &self.state {
+            State::Dragging { gesture: Gesture::Move, delta, .. } => b + delta.translation(),
+            _ => b,
+        })
     }
 
     fn on_up(&mut self, doc: &mut Document, pos: Point, mods: Modifiers) -> Result<(), CommandError> {
@@ -258,7 +311,7 @@ impl SelectTool {
                 Ok(())
             }
             State::Dragging { gesture, start, bounds, origins, .. } => {
-                let t = gesture_transform(gesture, start, pos, bounds, mods);
+                let t = self.drag_transform(gesture, start, pos, bounds, mods);
                 commit_transform(doc, &origins, t)
             }
         }
@@ -598,6 +651,25 @@ mod tests {
         assert_eq!(d.graph.get(b).unwrap().transform, Affine::translate(Vec2::new(10.0, 3.0)));
         d.undo().unwrap();
         assert_eq!(d.graph.get(a).unwrap().transform, Affine::IDENTITY);
+        assert_eq!(d.graph.get(b).unwrap().transform, Affine::IDENTITY);
+    }
+
+    #[test]
+    fn move_snaps_to_guides_and_reports_smart_guides() {
+        let (mut d, _, [a, b, _]) = setup();
+        let mut t = SelectTool::new();
+        t.set_selection(&d.graph, [a]);
+        let others = smart_guides::snap_candidates(&d.graph, &[a]);
+        assert_eq!(others.len(), 2);
+        t.set_snap_context(Some(SmartSnapContext { guides: vec![crate::Guide::Vertical(98.4)], others, snapper: Snapper::default() }));
+        down(&mut t, &mut d, 5.0, 5.0, M::NONE);
+        // Right edge would land at 98: snaps 0.4 units to the guide at 98.4 (threshold 0.6).
+        mv(&mut t, &mut d, 93.0, 5.0, M::NONE);
+        assert_eq!(t.preview_transform().unwrap().translation(), Vec2::new(88.4, 0.0));
+        let set = t.smart_guides().unwrap();
+        assert!(set.guides.iter().any(|g| !g.vertical && g.position == 0.0));
+        up(&mut t, &mut d, 93.0, 5.0, M::NONE);
+        assert_eq!(d.graph.get(a).unwrap().transform, Affine::translate(Vec2::new(88.4, 0.0)));
         assert_eq!(d.graph.get(b).unwrap().transform, Affine::IDENTITY);
     }
 

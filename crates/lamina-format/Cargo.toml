@@ -12,9 +12,11 @@ workspace = true
 lamina-geom.workspace = true
 lamina-scene.workspace = true
 lamina-doc.workspace = true
+lamina-raster.workspace = true
 serde.workspace = true
 rmp-serde.workspace = true
 rusqlite.workspace = true
+blake3.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true

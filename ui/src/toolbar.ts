@@ -2,6 +2,7 @@ import { commands, type ToolDto } from "./bindings";
 import { call } from "./bridge";
 import { el } from "./dom";
 import { store } from "./state";
+import { createWorkspaceSwitcher, registerToolButtons } from "./workspaces";
 
 const TOOLS: Array<{ tool: ToolDto; label: string; title: string }> = [
   { tool: "Select", label: "Select", title: "Select" },
@@ -13,6 +14,11 @@ const TOOLS: Array<{ tool: ToolDto; label: string; title: string }> = [
   { tool: "Polygon", label: "Polygon", title: "Polygon" },
   { tool: "Star", label: "Star", title: "Star" },
   { tool: "Line", label: "Line", title: "Line" },
+  { tool: "Frame", label: "Frame", title: "Frame: drag on the artboard to add a Frame" },
+  { tool: "ShapeBuilder", label: "Builder", title: "Shape Builder: drag across shapes to merge, Alt to remove" },
+  { tool: "Width", label: "Width", title: "Variable Width: drag on the selected path" },
+  { tool: "Warp", label: "Warp", title: "Warp: reshape the selected path with a mesh" },
+  { tool: "Text", label: "Text", title: "Text: click the page to add a text frame" },
 ];
 
 /** Tool bar. `actions` is the slot that lifecycle and export modules fill. */
@@ -31,6 +37,7 @@ export function createToolbar(): { root: HTMLElement; actions: HTMLElement } {
     buttons.set(t.tool, b);
     group.append(b);
   }
+  registerToolButtons(buttons);
   const sync = () => buttons.forEach((b, t) => b.classList.toggle("active", t === store.state.tool));
   store.on("tool", sync);
   sync();
@@ -45,7 +52,18 @@ export function createToolbar(): { root: HTMLElement; actions: HTMLElement } {
   });
   store.on("pixelGrid", () => grid.classList.toggle("active", store.state.pixelGrid));
 
+  const wire = el("button", "tool-btn", "Wireframe");
+  wire.title = "Wireframe Mode: show placeholders instead of photographic content (view only)";
+  let wireOn = false;
+  wire.addEventListener("click", async () => {
+    const next = !wireOn;
+    if ((await call(commands.setWireframe(next))) === undefined) return;
+    wireOn = next;
+    wire.classList.toggle("active", wireOn);
+    await call(commands.renderFrame());
+  });
+
   const actions = el("div", "toolbar-actions");
-  root.append(group, grid, actions);
+  root.append(createWorkspaceSwitcher(), group, grid, wire, actions);
   return { root, actions };
 }

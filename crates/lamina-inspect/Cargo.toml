@@ -1,0 +1,21 @@
+[package]
+name = "lamina-inspect"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lamina-scene.workspace = true
+lamina-system.workspace = true
+lamina-layout.workspace = true
+lamina-text.workspace = true
+lamina-svg.workspace = true
+lamina-raster.workspace = true
+lamina-proto = { path = "../lamina-proto" }
+
+[dev-dependencies]
+insta.workspace = true

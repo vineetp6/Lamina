@@ -9,7 +9,7 @@
 
 use lamina_geom::{AnchorMode, SplineSolver, SubPath};
 use lamina_scene::kurbo::Affine;
-use lamina_scene::{Fill, Node, NodeId, NodeKind, SceneError, SceneGraph, Stroke, Subtree};
+use lamina_scene::{BlendMode, Fill, Node, NodeId, NodeKind, SceneError, SceneGraph, Stroke, Subtree};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -31,6 +31,7 @@ pub const KIND_SET_LOCKED: u16 = 9;
 pub const KIND_GROUP: u16 = 10;
 pub const KIND_UNGROUP: u16 = 11;
 pub const KIND_COMPOSITE: u16 = 12;
+pub const KIND_SET_COMPOSITING: u16 = 360;
 
 pub(crate) fn encode<T: Serialize>(kind: u16, value: &T) -> CommandRecord {
     // Serializing plain data structures to MessagePack in memory cannot fail.
@@ -61,9 +62,85 @@ pub fn deserialize_command(rec: &CommandRecord) -> Result<Box<dyn Command>> {
         KIND_SET_STYLE => Box::new(decode::<SetStyle>(rec)?),
         KIND_SET_VISIBILITY => Box::new(decode::<SetVisibility>(rec)?),
         KIND_SET_LOCKED => Box::new(decode::<SetLocked>(rec)?),
+        KIND_SET_COMPOSITING => Box::new(decode::<SetCompositing>(rec)?),
         KIND_GROUP => Box::new(Group::from_record(rec)?),
         KIND_UNGROUP => Box::new(Ungroup::from_record(rec)?),
         KIND_COMPOSITE => Box::new(Composite::from_record(rec)?),
+        crate::boolean::KIND_APPLY_BOOLEAN => Box::new(crate::boolean::ApplyBoolean::from_record(rec)?),
+        crate::shape_builder::KIND_APPLY_SHAPE_BUILDER => {
+            Box::new(crate::shape_builder::ApplyShapeBuilder::from_record(rec)?)
+        }
+        crate::appearance::KIND_SET_APPEARANCE => Box::new(crate::appearance::SetAppearance::from_record(rec)?),
+        crate::appearance::KIND_REORDER_APPEARANCE => {
+            Box::new(crate::appearance::ReorderAppearanceItem::from_record(rec)?)
+        }
+        crate::convert::KIND_CONVERT_TO_PATH => Box::new(crate::convert::ConvertToPath::from_record(rec)?),
+        crate::insert_anchor::KIND_INSERT_ANCHOR => Box::new(crate::insert_anchor::InsertAnchor::from_record(rec)?),
+        crate::autolayout_cmd::KIND_SET_AUTO_LAYOUT => Box::new(crate::autolayout_cmd::SetAutoLayout::from_record(rec)?),
+        crate::autolayout_cmd::KIND_SET_CHILD_SIZING => Box::new(crate::autolayout_cmd::SetChildSizing::from_record(rec)?),
+        crate::autolayout_cmd::KIND_SET_ABSOLUTE => Box::new(crate::autolayout_cmd::SetAbsolute::from_record(rec)?),
+        crate::autolayout_cmd::KIND_SET_Z_INDEX => Box::new(crate::autolayout_cmd::SetZIndex::from_record(rec)?),
+        crate::autolayout_cmd::KIND_SET_PLAY_BEHAVIOR => Box::new(crate::autolayout_cmd::SetPlayBehavior::from_record(rec)?),
+        crate::constraints_cmd::KIND_RESIZE_FRAME => Box::new(crate::constraints_cmd::ResizeFrame::from_record(rec)?),
+        crate::constraints_cmd::KIND_SET_PINS => Box::new(crate::constraints_cmd::SetPins::from_record(rec)?),
+        crate::width::KIND_SET_WIDTH_PROFILE => Box::new(crate::width::SetWidthProfile::from_record(rec)?),
+        crate::brand_guidelines::KIND_GENERATE_BRAND_GUIDELINES => {
+            Box::new(crate::brand_guidelines::GenerateBrandGuidelines::from_record(rec)?)
+        }
+        crate::color_edit::KIND_RECOLOR => Box::new(crate::color_edit::Recolor::from_record(rec)?),
+        crate::color_edit::KIND_BIND_SWATCH => Box::new(crate::color_edit::BindSwatch::from_record(rec)?),
+        crate::color_edit::KIND_SET_SWATCH_COLOR => Box::new(crate::color_edit::SetSwatchColor::from_record(rec)?),
+        crate::warp_cmd::KIND_WARP_EXPAND => Box::new(crate::warp_cmd::WarpExpand::from_record(rec)?),
+        crate::warp_cmd::KIND_WARP_LIVE => Box::new(crate::warp_cmd::WarpLive::from_record(rec)?),
+        crate::symbols::KIND_SYMBOL_EDIT => Box::new(crate::symbols::SymbolEdit::from_record(rec)?),
+        crate::blend::KIND_BLEND_EDIT => Box::new(crate::blend::BlendEdit::from_record(rec)?),
+        crate::raster_import::KIND_IMPORT_RASTER => Box::new(crate::raster_import::ImportRaster::from_record(rec)?),
+        crate::retouch_cmd::KIND_RETOUCH_EDIT => Box::new(crate::retouch_cmd::RetouchEdit::from_record(rec)?),
+        crate::trace_code::KIND_TRACE_IMAGE => Box::new(crate::trace_code::TraceImage::from_record(rec)?),
+        crate::trace_code::KIND_CREATE_CODE => Box::new(crate::trace_code::CreateCode::from_record(rec)?),
+        crate::masks::KIND_ATTACH_MASK => Box::new(crate::masks::AttachMask::from_record(rec)?),
+        crate::masks::KIND_PAINT_MASK => Box::new(crate::masks::PaintMask::from_record(rec)?),
+        crate::trace_code::KIND_SET_CODE => Box::new(crate::trace_code::SetCode::from_record(rec)?),
+        crate::smart_container::KIND_CREATE_SMART_CONTAINER => Box::new(crate::smart_container::CreateSmartContainer::from_record(rec)?),
+        crate::smart_container::KIND_REPLACE_CONTENT => Box::new(crate::smart_container::ReplaceContent::from_record(rec)?),
+        crate::smart_container::KIND_SET_PERSPECTIVE_WARP => Box::new(crate::smart_container::SetPerspectiveWarp::from_record(rec)?),
+        crate::adjustment_cmd::KIND_CREATE_ADJUSTMENT => Box::new(crate::adjustment_cmd::CreateAdjustment::from_record(rec)?),
+        crate::adjustment_cmd::KIND_SET_ADJUSTMENT_PARAMS => {
+            Box::new(crate::adjustment_cmd::SetAdjustmentParams::from_record(rec)?)
+        }
+        crate::effects_cmd::KIND_SET_LAYER_STYLES => Box::new(crate::effects_cmd::SetLayerStyles::from_record(rec)?),
+        crate::effects_cmd::KIND_ADD_SMART_FILTER => Box::new(crate::effects_cmd::AddSmartFilter::from_record(rec)?),
+        crate::effects_cmd::KIND_SET_SMART_FILTER => Box::new(crate::effects_cmd::SetSmartFilter::from_record(rec)?),
+        crate::effects_cmd::KIND_REMOVE_SMART_FILTER => Box::new(crate::effects_cmd::RemoveSmartFilter::from_record(rec)?),
+        crate::brush_cmd::KIND_PAINT_STROKE => Box::new(crate::brush_cmd::PaintStroke::from_record(rec)?),
+        crate::page_cmd::KIND_ADD_PAGE => Box::new(crate::page_cmd::AddPage::from_record(rec)?),
+        crate::page_cmd::KIND_ADD_SPREAD => Box::new(crate::page_cmd::AddSpread::from_record(rec)?),
+        crate::page_cmd::KIND_SET_PARENT_PAGE => Box::new(crate::page_cmd::SetParentPage::from_record(rec)?),
+        crate::page_cmd::KIND_OVERRIDE_PARENT_ITEM => Box::new(crate::page_cmd::OverrideParentItem::from_record(rec)?),
+        crate::page_cmd::KIND_SET_GRID => Box::new(crate::page_cmd::SetGrid::from_record(rec)?),
+        crate::page_cmd::KIND_SET_BASELINE_GRID => Box::new(crate::page_cmd::SetBaselineGrid::from_record(rec)?),
+        crate::page_cmd::KIND_SET_SECTION => Box::new(crate::page_cmd::SetSection::from_record(rec)?),
+        crate::text_cmd::KIND_CREATE_TEXT_FRAME => Box::new(crate::text_cmd::CreateTextFrame::from_record(rec)?),
+        crate::text_cmd::KIND_EDIT_TEXT => Box::new(crate::text_cmd::EditText::from_record(rec)?),
+        crate::text_cmd::KIND_SET_TEXT_STYLE_RUN => Box::new(crate::text_cmd::SetTextStyleRun::from_record(rec)?),
+        crate::text_cmd::KIND_CONVERT_TO_OUTLINES => Box::new(crate::text_cmd::ConvertToOutlines::from_record(rec)?),
+        crate::table_cmd::KIND_CREATE_TABLE => Box::new(crate::table_cmd::CreateTable::from_record(rec)?),
+        crate::table_cmd::KIND_EDIT_CELL => Box::new(crate::table_cmd::EditCell::from_record(rec)?),
+        crate::table_cmd::KIND_SET_TABLE_STYLE => Box::new(crate::table_cmd::SetTableStyle::from_record(rec)?),
+        crate::table_cmd::KIND_RUN_DATA_MERGE => Box::new(crate::table_cmd::RunDataMerge::from_record(rec)?),
+        crate::text_style_cmd::KIND_THREAD_FRAMES => Box::new(crate::text_style_cmd::ThreadFrames::from_record(rec)?),
+        crate::text_style_cmd::KIND_SET_TEXT_WRAP => Box::new(crate::text_style_cmd::SetTextWrap::from_record(rec)?),
+        crate::a11y_cmd::KIND_SET_ALT_TEXT => Box::new(crate::a11y_cmd::SetAltText::from_record(rec)?),
+        crate::a11y_cmd::KIND_SET_DECORATIVE => Box::new(crate::a11y_cmd::SetDecorative::from_record(rec)?),
+        crate::a11y_cmd::KIND_SET_ROLE => Box::new(crate::a11y_cmd::SetRole::from_record(rec)?),
+        crate::a11y_cmd::KIND_SET_READING_ORDER => Box::new(crate::a11y_cmd::SetReadingOrder::from_record(rec)?),
+        crate::a11y_cmd::KIND_SET_FOCUS_ORDER => Box::new(crate::a11y_cmd::SetFocusOrder::from_record(rec)?),
+        crate::text_style_cmd::KIND_INSERT_NOTE => Box::new(crate::text_style_cmd::InsertNote::from_record(rec)?),
+        crate::connector_cmd::KIND_CREATE_CONNECTOR => Box::new(crate::connector_cmd::CreateConnector::from_record(rec)?),
+        crate::connector_cmd::KIND_SET_CONNECTOR_ENDS => Box::new(crate::connector_cmd::SetConnectorEnds::from_record(rec)?),
+        crate::connector_cmd::KIND_SET_CONNECTOR_STYLE => Box::new(crate::connector_cmd::SetConnectorStyle::from_record(rec)?),
+        crate::connector_cmd::KIND_CREATE_SECTION => Box::new(crate::connector_cmd::CreateSection::from_record(rec)?),
+        crate::connector_cmd::KIND_SET_SECTION_COLLAPSED => Box::new(crate::connector_cmd::SetSectionCollapsed::from_record(rec)?),
         k => return Err(CommandError::Invalid(format!("unknown command kind {k}"))),
     })
 }
@@ -567,6 +644,53 @@ impl Command for Composite {
     }
 }
 
+/// Sets a Node's layer opacity, fill opacity and blend mode (Req 23). None leaves a value as is.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SetCompositing {
+    pub id: NodeId,
+    pub opacity: Option<f32>,
+    pub fill_opacity: Option<f32>,
+    pub blend: Option<BlendMode>,
+    old: Option<(f32, f32, BlendMode)>,
+}
+
+impl SetCompositing {
+    pub fn new(id: NodeId, opacity: Option<f32>, fill_opacity: Option<f32>, blend: Option<BlendMode>) -> Self {
+        Self { id, opacity, fill_opacity, blend, old: None }
+    }
+}
+
+impl Command for SetCompositing {
+    fn apply(&mut self, g: &mut SceneGraph) -> Result<()> {
+        for v in [self.opacity, self.fill_opacity].into_iter().flatten() {
+            if !(0.0..=1.0).contains(&v) {
+                return Err(CommandError::Invalid("opacity must be within 0..=1".into()));
+            }
+        }
+        let n = editable(g, self.id)?;
+        let old = (n.opacity, n.fill_opacity, n.blend);
+        let n = node_mut(g, self.id)?;
+        n.opacity = self.opacity.unwrap_or(old.0);
+        n.fill_opacity = self.fill_opacity.unwrap_or(old.1);
+        n.blend = self.blend.unwrap_or(old.2);
+        self.old = Some(old);
+        Ok(())
+    }
+
+    fn revert(&mut self, g: &mut SceneGraph) -> Result<()> {
+        let (o, f, b) = self.old.ok_or_else(not_applied)?;
+        let n = node_mut(g, self.id)?;
+        n.opacity = o;
+        n.fill_opacity = f;
+        n.blend = b;
+        Ok(())
+    }
+
+    fn serialize(&self) -> CommandRecord {
+        encode(KIND_SET_COMPOSITING, self)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -579,6 +703,18 @@ mod tests {
         let mut v: Vec<Node> = g.iter().cloned().collect();
         v.sort_by_key(|n| n.id);
         v
+    }
+
+    #[test]
+    fn set_compositing_applies_reverts_and_rejects_out_of_range() {
+        let (mut d, _, p) = doc();
+        d.execute(Box::new(SetCompositing::new(p, Some(0.5), None, Some(BlendMode::LinearBurn)))).unwrap();
+        let n = d.graph.get(p).unwrap();
+        assert_eq!((n.opacity, n.fill_opacity, n.blend), (0.5, 1.0, BlendMode::LinearBurn));
+        assert!(d.execute(Box::new(SetCompositing::new(p, Some(1.5), None, None))).is_err());
+        d.undo().unwrap();
+        let n = d.graph.get(p).unwrap();
+        assert_eq!((n.opacity, n.blend), (1.0, BlendMode::Normal));
     }
 
     fn triangle() -> Vec<SubPath> {

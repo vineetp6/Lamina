@@ -57,6 +57,23 @@ impl Snapper {
         SNAP_DISTANCE_PX / zoom
     }
 
+    /// Position of the nearest vertical (`vertical`) or horizontal guide within `threshold_world`
+    /// of coordinate `v`, when snapping and guide snapping are enabled (Req 3.4).
+    pub fn snap_to_guides(&self, vertical: bool, v: f64, guides: &[Guide], threshold_world: f64) -> Option<f64> {
+        if !self.settings.enabled || !self.settings.guides || !v.is_finite() {
+            return None;
+        }
+        guides
+            .iter()
+            .filter_map(|g| match (*g, vertical) {
+                (Guide::Vertical(x), true) => Some(x),
+                (Guide::Horizontal(y), false) => Some(y),
+                _ => None,
+            })
+            .filter(|t| t.is_finite() && (t - v).abs() <= threshold_world)
+            .min_by(|a, b| (a - v).abs().total_cmp(&(b - v).abs()))
+    }
+
     /// Snap `p` using the viewport `zoom` (screen pixels per world unit).
     pub fn snap_at_zoom(&self, p: Point, targets: &SnapTargets, zoom: f64) -> Point {
         if !(zoom.is_finite() && zoom > 0.0) {
@@ -71,7 +88,7 @@ impl Snapper {
         if !self.settings.enabled
             || !p.x.is_finite()
             || !p.y.is_finite()
-            || !(threshold_world.is_finite() && threshold_world >= 0.0)
+            || (!threshold_world.is_finite() || threshold_world < 0.0)
         {
             return p;
         }

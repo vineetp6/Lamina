@@ -1,0 +1,22 @@
+---
+source: crates/lamina-inspect/tests/snippets.rs
+expression: "inspect_node(&f.model, f.card).unwrap().css"
+---
+.card {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  width: 360px;
+  height: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 24px;
+  justify-content: flex-start;
+  align-items: center;
+  overflow: hidden;
+  background: #1a66e6; /* color.brand.primary */
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
+  opacity: 0.8;
+  mix-blend-mode: multiply;
+}

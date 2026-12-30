@@ -1,12 +1,45 @@
 //! lamina-render: viewport camera, Vello scene builder, overlays.
 
+mod a11y_view;
+mod adjustments;
+mod autolayout_draw;
+mod clip;
+mod compositor;
+mod effects;
 mod gpu;
+mod instances;
+mod mockup;
+mod offscreen;
 mod overlay;
+mod pages;
+mod play_draw;
+mod production;
+mod prototype_draw;
+mod raster_tiles;
 mod scene_builder;
+mod softproof;
+mod table_draw;
+mod text_draw;
+mod token_bind;
+mod width;
 
+pub use a11y_view::{apply_cvd, draw_order_overlay, A11yViewOptions};
+pub use adjustments::{adjust_tile, adjust_tiles};
+pub use compositor::*;
+pub use effects::{apply_node_filters, apply_node_styles, node_styles_css, StyledImage};
 pub use gpu::*;
+pub use mockup::{affine_fit, MockupBitmap, MockupDraw, MockupSource, Mockups};
+pub use offscreen::{composite_over, OffscreenRenderer};
 pub use overlay::*;
+pub use pages::{draw_page_guides, PageGuideOptions};
+pub use play_draw::{play_layout, Bezel, PlayLayer, PlayLayout, ScaleMode};
+pub use production::{dieline_paths, dieline_style, DielineStyle, DIELINE_WIDTH_PX};
+pub use raster_tiles::{AdjustStep, RasterDrawStats, RasterTileSource, RasterTiles, TilePixels};
 pub use scene_builder::*;
+pub use softproof::{intent_of, ProofError, ProofOptions, ProofPass, ProofStats};
+pub use table_draw::{draw_slice, table_slices, TableDrawer, TableStats};
+pub use text_draw::{TextDrawer, TextStats};
+pub use token_bind::graph_with_tokens;
 
 use kurbo::{Point, Size, Vec2};
 

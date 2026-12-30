@@ -1,0 +1,31 @@
+[package]
+name = "lamina-export"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lamina-geom.workspace = true
+lamina-scene.workspace = true
+lamina-color.workspace = true
+lamina-text.workspace = true
+lamina-layout.workspace = true
+lamina-system.workspace = true
+lamina-a11y = { path = "../lamina-a11y" }
+lamina-prepress = { path = "../lamina-prepress" }
+lamina-svg.workspace = true
+image = { workspace = true, features = ["avif"] }
+resvg.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+pdf-writer = "0.16"
+subsetter = "0.2"
+miniz_oxide = "0.9"
+ttf-parser = "0.25"
+
+[dev-dependencies]
+lopdf = { version = "0.48", default-features = false }

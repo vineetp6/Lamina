@@ -5,11 +5,12 @@
 //! on commit, as one [`InsertNode`] command (Req 5.7, 5.8). Sculpting and anchor toggling on an
 //! existing path set with [`QuickPenTool::set_target`] each emit exactly one command.
 
-use kurbo::{Affine, CubicBez, Point};
-use lamina_doc::lamina_scene::lamina_geom::sculpt::segment_count;
+use kurbo::{Affine, CubicBez, ParamCurve, Point, Vec2};
+use lamina_doc::lamina_scene::lamina_geom::insert::{healing_delete, DeleteOutcome};
+use lamina_doc::lamina_scene::lamina_geom::sculpt::{segment_count, segment_cubic};
 use lamina_doc::lamina_scene::lamina_geom::{Anchor, AnchorMode, SplineSolver, SubPath};
 use lamina_doc::lamina_scene::{Node, NodeId, NodeKind, Rgba, SceneGraph, Stroke};
-use lamina_doc::{CommandError, Document, InsertNode, SetAnchorMode, SetPathGeometry};
+use lamina_doc::{CommandError, Document, InsertAnchor, InsertNode, RemoveNode, SetAnchorMode, SetPathGeometry};
 
 use crate::input::{InputEvent, Key, Modifiers};
 use crate::snap::{Guide, SnapTargets, Snapper};
@@ -30,6 +31,33 @@ pub struct Preview {
     pub last_anchor: Option<(usize, Anchor)>,
 }
 
+/// Segment under the cursor with the point where a click would insert an anchor (Req 1.4).
+/// Geometry is in world coordinates.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SegmentHover {
+    pub node: NodeId,
+    pub subpath: usize,
+    pub segment: usize,
+    /// Parameter of the insertion point on the segment.
+    pub t: f64,
+    /// Insertion point.
+    pub point: Point,
+    /// The segment to highlight.
+    pub curve: CubicBez,
+}
+
+/// An open path being continued from one of its ends (Req 2.2). While drawing, the path is held
+/// in world coordinates with the drawing end last.
+#[derive(Clone, Debug)]
+struct Resume {
+    node: NodeId,
+    subpath: usize,
+    /// True when drawing continues from the first anchor (the path is held reversed).
+    from_start: bool,
+    to_local: Affine,
+    original: SubPath,
+}
+
 #[derive(Clone, Debug)]
 enum State {
     Idle,
@@ -40,6 +68,17 @@ enum State {
         to_parent: Affine,
         cursor: Option<Point>,
         corner_preview: bool,
+        resume: Option<Resume>,
+    },
+    /// Ctrl/Cmd-drag of an anchor: drags out its handles and makes it Independent (Req 2.4).
+    Handle {
+        node: NodeId,
+        subpath: usize,
+        anchor: usize,
+        to_local: Affine,
+        subpaths: Vec<SubPath>,
+        working: SubPath,
+        moved: bool,
     },
     Sculpting {
         node: NodeId,
@@ -50,6 +89,8 @@ enum State {
         subpaths: Vec<SubPath>,
         working: SubPath,
         moved: bool,
+        /// True once the pointer moved, so a plain click can be told from a drag.
+        dragged: bool,
     },
 }
 
@@ -64,8 +105,12 @@ pub struct QuickPenTool {
     pub parent: Option<NodeId>,
     /// Style of newly created paths.
     pub stroke: Option<Stroke>,
+    /// Keep both handles equal in length and opposite in direction while dragging them (Req 2.5).
+    pub symmetric: bool,
     target: Option<NodeId>,
     last_committed: Option<NodeId>,
+    hover: Option<SegmentHover>,
+    selected: Option<(NodeId, usize, usize)>,
 }
 
 impl Default for QuickPenTool {
@@ -82,14 +127,31 @@ impl QuickPenTool {
             guides: Vec::new(),
             parent: None,
             stroke: Some(Stroke::new(Rgba::BLACK, 1.0)),
+            symmetric: false,
             target: None,
             last_committed: None,
+            hover: None,
+            selected: None,
         }
     }
 
     /// Set the selected Vector_Path that sculpt and toggle gestures act on.
     pub fn set_target(&mut self, id: Option<NodeId>) {
+        if self.target != id {
+            self.selected = None;
+            self.hover = None;
+        }
         self.target = id;
+    }
+
+    /// Segment under the cursor and the insertion point, for the viewport highlight (Req 1.4).
+    pub fn segment_hover(&self) -> Option<&SegmentHover> {
+        self.hover.as_ref()
+    }
+
+    /// The selected anchor of the target path: Node, sub-path and anchor index.
+    pub fn selected_anchor(&self) -> Option<(NodeId, usize, usize)> {
+        self.selected
     }
 
     /// Id of the Node created by the most recent commit.
@@ -122,10 +184,12 @@ impl QuickPenTool {
         }
     }
 
-    /// Path being sculpted, in the target Node's local space, for preview drawing.
+    /// Path being sculpted or whose handles are dragged, in the target Node's local space, for preview drawing.
     pub fn sculpt_preview(&self) -> Option<(NodeId, usize, &SubPath)> {
         match &self.state {
-            State::Sculpting { node, subpath, working, .. } => Some((*node, *subpath, working)),
+            State::Sculpting { node, subpath, working, .. } | State::Handle { node, subpath, working, .. } => {
+                Some((*node, *subpath, working))
+            }
             _ => None,
         }
     }
@@ -133,7 +197,24 @@ impl QuickPenTool {
     /// Commit the path in progress (also used when another tool is selected, Req 5.7).
     /// Paths with fewer than two anchors are discarded. Returns the new Node, if any.
     pub fn finish(&mut self, doc: &mut Document) -> Result<Option<NodeId>, CommandError> {
+        self.hover = None;
         match std::mem::replace(&mut self.state, State::Idle) {
+            State::Drawing { path, resume: Some(r), .. } => {
+                let mut path = path;
+                if r.from_start {
+                    reverse_path(&mut path);
+                }
+                let path = map_path(&path, r.to_local);
+                if path.anchors.len() == r.original.anchors.len() && path.closed == r.original.closed {
+                    return Ok(None);
+                }
+                let mut subpaths = subpaths_of(&doc.graph, r.node).to_vec();
+                let Some(slot) = subpaths.get_mut(r.subpath) else { return Ok(None) };
+                *slot = path;
+                doc.execute(Box::new(SetPathGeometry::new(r.node, subpaths)))?;
+                self.last_committed = Some(r.node);
+                Ok(Some(r.node))
+            }
             State::Drawing { path, parent, to_parent, .. } => {
                 if path.anchors.len() < 2 {
                     return Ok(None);
@@ -150,7 +231,7 @@ impl QuickPenTool {
                 Ok(id)
             }
             // A sculpt cancelled by a tool switch changes nothing.
-            State::Sculpting { .. } | State::Idle => Ok(None),
+            State::Sculpting { .. } | State::Handle { .. } | State::Idle => Ok(None),
         }
     }
 
@@ -173,15 +254,40 @@ impl QuickPenTool {
             InputEvent::Key { key, .. } => match key {
                 Key::Enter => self.finish(doc).map(|_| ()),
                 Key::Escape => {
-                    if matches!(self.state, State::Sculpting { .. }) {
+                    if matches!(self.state, State::Sculpting { .. } | State::Handle { .. }) {
                         self.cancel();
                         Ok(())
                     } else {
                         self.finish(doc).map(|_| ())
                     }
                 }
+                Key::Delete => self.delete_selected(doc),
                 _ => Ok(()),
             },
+        }
+    }
+
+    /// Healing delete of the selected anchor as one command (Req 2.1, 2.6).
+    fn delete_selected(&mut self, doc: &mut Document) -> Result<(), CommandError> {
+        if !matches!(self.state, State::Idle) {
+            return Ok(());
+        }
+        let Some((id, sp, ai)) = self.selected.take() else { return Ok(()) };
+        if !editable_path(&doc.graph, id) {
+            return Ok(());
+        }
+        let mut subpaths = subpaths_of(&doc.graph, id).to_vec();
+        let Some(path) = subpaths.get_mut(sp) else { return Ok(()) };
+        if ai >= path.anchors.len() {
+            return Ok(());
+        }
+        match healing_delete(path, &[ai]) {
+            DeleteOutcome::Updated => doc.execute(Box::new(SetPathGeometry::new(id, subpaths))),
+            DeleteOutcome::RemovePath if subpaths.len() > 1 => {
+                subpaths.remove(sp);
+                doc.execute(Box::new(SetPathGeometry::new(id, subpaths)))
+            }
+            DeleteOutcome::RemovePath => doc.execute(Box::new(RemoveNode::new(id))),
         }
     }
 
@@ -196,6 +302,7 @@ impl QuickPenTool {
 
     fn on_down(&mut self, doc: &mut Document, pos: Point, mods: Modifiers, zoom: f64) -> Result<(), CommandError> {
         let hit_r = ANCHOR_HIT_PX / zoom;
+        self.hover = None;
         if let State::Drawing { path, .. } = &mut self.state {
             let hit = path.anchors.iter().position(|a| a.pos.distance(pos) <= hit_r);
             if let Some(i) = hit {
@@ -232,11 +339,32 @@ impl QuickPenTool {
             if let Some(to_local) = to_local {
                 let local = to_local * pos;
                 let scale = to_local.determinant().abs().sqrt();
-                if mods.alt {
-                    if let Some((sp, ai)) = find_anchor(&doc.graph, id, local, hit_r * scale) {
+                let anchor_hit = find_anchor(&doc.graph, id, local, hit_r * scale);
+                if let Some((sp, ai)) = anchor_hit {
+                    if mods.alt {
                         return toggle_existing(doc, id, sp, ai);
                     }
+                    self.selected = Some((id, sp, ai));
+                    let path = &subpaths_of(&doc.graph, id)[sp];
+                    if mods.ctrl {
+                        self.state = State::Handle {
+                            node: id,
+                            subpath: sp,
+                            anchor: ai,
+                            to_local,
+                            subpaths: subpaths_of(&doc.graph, id).to_vec(),
+                            working: path.clone(),
+                            moved: false,
+                        };
+                        return Ok(());
+                    }
+                    let n = path.anchors.len();
+                    if !path.closed && n >= 2 && (ai == 0 || ai == n - 1) {
+                        self.resume(doc, id, sp, ai == 0, pos);
+                    }
+                    return Ok(());
                 }
+                self.selected = None;
                 if let Some((sp, seg, t)) = find_segment(&doc.graph, id, local, SEGMENT_HIT_PX / zoom * scale) {
                     if let Some(NodeKind::VectorPath { subpaths, .. }) = doc.graph.get(id).map(|n| &n.kind) {
                         self.state = State::Sculpting {
@@ -248,12 +376,10 @@ impl QuickPenTool {
                             subpaths: subpaths.clone(),
                             working: subpaths[sp].clone(),
                             moved: false,
+                            dragged: false,
                         };
                         return Ok(());
                     }
-                }
-                if find_anchor(&doc.graph, id, local, hit_r * scale).is_some() {
-                    return Ok(());
                 }
             }
         }
@@ -267,12 +393,72 @@ impl QuickPenTool {
         let mut path = SubPath::default();
         let mode = if mods.alt { AnchorMode::Corner } else { AnchorMode::Smooth };
         SplineSolver::commit_anchor(&mut path, Anchor::new(p, mode));
-        self.state = State::Drawing { path, parent, to_parent, cursor: Some(p), corner_preview: mods.alt };
+        self.state = State::Drawing { path, parent, to_parent, cursor: Some(p), corner_preview: mods.alt, resume: None };
         Ok(())
     }
 
+    /// Segment of the target path under `pos`, unless an anchor is closer to hand (Req 1.4).
+    fn compute_hover(&self, doc: &Document, pos: Point, zoom: f64) -> Option<SegmentHover> {
+        let id = self.target.filter(|id| editable_path(&doc.graph, *id))?;
+        let to_local = local_from_world(&doc.graph, id)?;
+        let local = to_local * pos;
+        let scale = to_local.determinant().abs().sqrt();
+        if find_anchor(&doc.graph, id, local, ANCHOR_HIT_PX / zoom * scale).is_some() {
+            return None;
+        }
+        let (sp, seg, t) = find_segment(&doc.graph, id, local, SEGMENT_HIT_PX / zoom * scale)?;
+        let world = doc.graph.world_transform(id);
+        let curve = world * segment_cubic(subpaths_of(&doc.graph, id).get(sp)?, seg)?;
+        Some(SegmentHover { node: id, subpath: sp, segment: seg, t, point: curve.eval(t), curve })
+    }
+
+    /// Continue drawing from an end anchor of an open path (Req 2.2).
+    fn resume(&mut self, doc: &Document, node: NodeId, subpath: usize, from_start: bool, pos: Point) {
+        let Some(to_local) = local_from_world(&doc.graph, node) else { return };
+        let Some(original) = subpaths_of(&doc.graph, node).get(subpath).cloned() else { return };
+        let mut path = map_path(&original, doc.graph.world_transform(node));
+        if from_start {
+            reverse_path(&mut path);
+        }
+        let parent = doc.graph.get(node).and_then(|n| n.parent).unwrap_or_else(|| doc.graph.root());
+        self.selected = None;
+        self.state = State::Drawing {
+            path,
+            parent,
+            to_parent: Affine::IDENTITY,
+            cursor: Some(pos),
+            corner_preview: false,
+            resume: Some(Resume { node, subpath, from_start, to_local, original }),
+        };
+    }
+
     fn on_move(&mut self, doc: &Document, pos: Point, mods: Modifiers, zoom: f64) {
+        if matches!(self.state, State::Idle) {
+            self.hover = self.compute_hover(doc, pos, zoom);
+            return;
+        }
+        self.hover = None;
         match &self.state {
+            State::Handle { node, to_local, .. } => {
+                if doc.graph.get(*node).is_none() {
+                    self.state = State::Idle;
+                    return;
+                }
+                let target = *to_local * pos;
+                let symmetric = self.symmetric;
+                if let State::Handle { working, anchor, moved, .. } = &mut self.state {
+                    let a = &mut working.anchors[*anchor];
+                    let h = target - a.pos;
+                    if h.x.is_finite() && h.y.is_finite() {
+                        a.mode = AnchorMode::Independent;
+                        a.handle_out = h;
+                        if symmetric {
+                            a.handle_in = -h;
+                        }
+                        *moved = true;
+                    }
+                }
+            }
             State::Drawing { .. } => {
                 let p = self.snap(pos, zoom);
                 if let State::Drawing { cursor, corner_preview, .. } = &mut self.state {
@@ -286,7 +472,8 @@ impl QuickPenTool {
                     return;
                 }
                 let target = *to_local * pos;
-                if let State::Sculpting { subpaths, subpath, seg, t, working, moved, .. } = &mut self.state {
+                if let State::Sculpting { subpaths, subpath, seg, t, working, moved, dragged, .. } = &mut self.state {
+                    *dragged = true;
                     let mut candidate = subpaths[*subpath].clone();
                     if SplineSolver::sculpt(&mut candidate, *seg, *t, target) {
                         *working = candidate;
@@ -299,13 +486,27 @@ impl QuickPenTool {
     }
 
     fn on_up(&mut self, doc: &mut Document) -> Result<(), CommandError> {
-        if let State::Sculpting { .. } = &self.state {
-            let State::Sculpting { node, subpath, mut subpaths, working, moved, .. } =
+        if let State::Handle { .. } = &self.state {
+            let State::Handle { node, subpath, mut subpaths, working, moved, .. } =
                 std::mem::replace(&mut self.state, State::Idle)
             else {
                 return Ok(());
             };
             if moved && subpaths[subpath] != working {
+                subpaths[subpath] = working;
+                doc.execute(Box::new(SetPathGeometry::new(node, subpaths)))?;
+            }
+        } else if let State::Sculpting { .. } = &self.state {
+            let State::Sculpting { node, subpath, seg, t, mut subpaths, working, moved, dragged, .. } =
+                std::mem::replace(&mut self.state, State::Idle)
+            else {
+                return Ok(());
+            };
+            if !dragged {
+                // A plain click on a segment inserts an anchor (Req 1.1, 1.5).
+                doc.execute(Box::new(InsertAnchor::new(node, subpath, seg, t)))?;
+                self.selected = Some((node, subpath, seg + 1));
+            } else if moved && subpaths[subpath] != working {
                 subpaths[subpath] = working;
                 doc.execute(Box::new(SetPathGeometry::new(node, subpaths)))?;
             }
@@ -335,7 +536,7 @@ impl QuickPenTool {
                     None => Ok(()),
                 }
             }
-            State::Sculpting { .. } => Ok(()),
+            State::Sculpting { .. } | State::Handle { .. } => Ok(()),
         }
     }
 }
@@ -360,6 +561,27 @@ fn resolve_parent(g: &SceneGraph, want: Option<NodeId>) -> Option<NodeId> {
         return Some(id);
     }
     g.get(g.root())?.children.iter().copied().find(|id| usable(*id))
+}
+
+/// Reverse the anchor order of a path, swapping each anchor's handles.
+fn reverse_path(path: &mut SubPath) {
+    path.anchors.reverse();
+    for a in &mut path.anchors {
+        std::mem::swap(&mut a.handle_in, &mut a.handle_out);
+    }
+}
+
+/// Apply an affine map to a path: positions fully, handle offsets by the linear part.
+fn map_path(path: &SubPath, m: Affine) -> SubPath {
+    let origin = m * Point::ZERO;
+    let lin = |v: Vec2| m * (Point::ZERO + v) - origin;
+    let mut out = path.clone();
+    for a in &mut out.anchors {
+        a.pos = m * a.pos;
+        a.handle_in = lin(a.handle_in);
+        a.handle_out = lin(a.handle_out);
+    }
+    out
 }
 
 fn editable_path(g: &SceneGraph, id: NodeId) -> bool {
@@ -604,6 +826,119 @@ mod tests {
         assert_eq!(path_of(&d, id), before);
     }
 
+    /// Open path of corner anchors, committed and set as the target.
+    fn committed(d: &mut Document, t: &mut QuickPenTool, pts: &[(f64, f64)]) -> NodeId {
+        for &(x, y) in pts {
+            down(t, d, x, y, Modifiers::ALT);
+        }
+        key(t, d, Key::Enter);
+        let id = t.last_committed().unwrap();
+        t.set_target(Some(id));
+        id
+    }
+
+    fn mv(t: &mut QuickPenTool, d: &mut Document, x: f64, y: f64, mods: Modifiers) {
+        t.handle(&InputEvent::Move { pos: Point::new(x, y), mods }, d, 1.0).unwrap();
+    }
+
+    #[test]
+    fn hover_shows_segment_and_click_inserts_one_undoable_anchor() {
+        let (mut d, _) = doc_with_artboard();
+        let mut t = tool();
+        let id = committed(&mut d, &mut t, &[(0.0, 0.0), (100.0, 0.0), (100.0, 100.0)]);
+        mv(&mut t, &mut d, 50.0, 2.0, Modifiers::NONE);
+        let h = *t.segment_hover().unwrap();
+        assert_eq!((h.node, h.segment), (id, 0));
+        assert!((h.t - 0.5).abs() < 1e-6 && h.point.distance(Point::new(50.0, 0.0)) < 1e-6);
+        mv(&mut t, &mut d, 50.0, 40.0, Modifiers::NONE);
+        assert!(t.segment_hover().is_none());
+        let before = path_of(&d, id);
+        down(&mut t, &mut d, 50.0, 2.0, Modifiers::NONE);
+        assert_eq!(d.history.done().len(), 2);
+        let p = path_of(&d, id);
+        assert_eq!(p.anchors.len(), 4);
+        assert!(p.anchors[1].pos.distance(Point::new(50.0, 0.0)) < 1e-6);
+        d.undo().unwrap();
+        assert_eq!(path_of(&d, id), before);
+    }
+
+    #[test]
+    fn resume_from_end_then_close_on_opposite_end() {
+        let (mut d, _) = doc_with_artboard();
+        let mut t = tool();
+        let id = committed(&mut d, &mut t, &[(0.0, 0.0), (100.0, 0.0), (100.0, 100.0), (0.0, 100.0)]);
+        down(&mut t, &mut d, 0.0, 100.0, Modifiers::NONE);
+        assert!(t.is_active());
+        down(&mut t, &mut d, 0.0, 0.0, Modifiers::NONE);
+        assert!(!t.is_active());
+        assert_eq!(d.history.done().len(), 2);
+        let p = path_of(&d, id);
+        assert!(p.closed);
+        assert_eq!(p.anchors.len(), 4);
+        d.undo().unwrap();
+        assert!(!path_of(&d, id).closed);
+    }
+
+    #[test]
+    fn resume_from_start_prepends_anchor() {
+        let (mut d, _) = doc_with_artboard();
+        let mut t = tool();
+        let id = committed(&mut d, &mut t, &[(0.0, 0.0), (100.0, 0.0), (100.0, 100.0)]);
+        down(&mut t, &mut d, 0.0, 0.0, Modifiers::NONE);
+        down(&mut t, &mut d, -50.0, 0.0, Modifiers::ALT);
+        key(&mut t, &mut d, Key::Enter);
+        assert_eq!(d.history.done().len(), 2);
+        let p = path_of(&d, id);
+        assert_eq!(p.anchors.len(), 4);
+        assert_eq!(p.anchors[0].pos, Point::new(-50.0, 0.0));
+        assert_eq!(p.anchors[3].pos, Point::new(100.0, 100.0));
+    }
+
+    #[test]
+    fn ctrl_drag_sets_independent_and_symmetric_mirrors_handles() {
+        for symmetric in [false, true] {
+            let (mut d, _) = doc_with_artboard();
+            let mut t = tool();
+            t.symmetric = symmetric;
+            let id = committed(&mut d, &mut t, &[(0.0, 0.0), (100.0, 0.0), (100.0, 100.0)]);
+            let c = Modifiers::CTRL;
+            t.handle(&InputEvent::Down { pos: Point::new(100.0, 0.0), mods: c }, &mut d, 1.0).unwrap();
+            mv(&mut t, &mut d, 130.0, 20.0, c);
+            t.handle(&InputEvent::Up { pos: Point::new(130.0, 20.0), mods: c }, &mut d, 1.0).unwrap();
+            assert_eq!(d.history.done().len(), 2);
+            let a = path_of(&d, id).anchors[1];
+            assert_eq!(a.mode, AnchorMode::Independent);
+            assert_eq!(a.handle_out, Vec2::new(30.0, 20.0));
+            assert_eq!(a.handle_in, if symmetric { Vec2::new(-30.0, -20.0) } else { Vec2::ZERO });
+        }
+    }
+
+    #[test]
+    fn delete_heals_path_and_removes_node_below_two_anchors() {
+        let (mut d, _) = doc_with_artboard();
+        let mut t = tool();
+        let id = committed(&mut d, &mut t, &[(0.0, 0.0), (100.0, 0.0), (100.0, 100.0)]);
+        down(&mut t, &mut d, 100.0, 0.0, Modifiers::NONE);
+        assert_eq!(t.selected_anchor(), Some((id, 0, 1)));
+        key(&mut t, &mut d, Key::Delete);
+        assert_eq!(d.history.done().len(), 2);
+        assert_eq!(path_of(&d, id).anchors.len(), 2);
+        d.undo().unwrap();
+        assert_eq!(path_of(&d, id).anchors.len(), 3);
+        // Two anchors left: deleting one removes the node.
+        key(&mut t, &mut d, Key::Delete);
+        assert_eq!(d.history.done().len(), 1);
+        down(&mut t, &mut d, 100.0, 0.0, Modifiers::NONE);
+        key(&mut t, &mut d, Key::Delete);
+        assert_eq!(path_of(&d, id).anchors.len(), 2);
+        // Select an end anchor with a Ctrl click (which does not resume) and delete it.
+        t.handle(&InputEvent::Down { pos: Point::new(0.0, 0.0), mods: Modifiers::CTRL }, &mut d, 1.0).unwrap();
+        t.handle(&InputEvent::Up { pos: Point::new(0.0, 0.0), mods: Modifiers::CTRL }, &mut d, 1.0).unwrap();
+        key(&mut t, &mut d, Key::Delete);
+        assert!(d.graph.get(id).is_none());
+        d.undo().unwrap();
+        assert!(d.graph.get(id).is_some());
+    }
     #[test]
     fn fails_without_artboard_and_leaves_tool_idle() {
         let mut d = Document::new();

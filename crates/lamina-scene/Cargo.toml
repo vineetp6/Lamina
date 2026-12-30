@@ -11,10 +11,9 @@ workspace = true
 [dependencies]
 lamina-geom.workspace = true
 kurbo = { workspace = true, features = ["serde"] }
-peniko.workspace = true
-slotmap = { workspace = true, features = ["serde"] }
 serde.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+rmp-serde.workspace = true
 

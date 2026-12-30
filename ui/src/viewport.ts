@@ -9,6 +9,12 @@ export function onViewportSynced(fn: () => void): void {
   syncedListeners.push(fn);
 }
 
+/** Called after the backend has processed an input event and before the next frame renders. */
+const inputListeners: Array<(ev: InputEventDto) => void | Promise<void>> = [];
+export function onInputProcessed(fn: (ev: InputEventDto) => void | Promise<void>): void {
+  inputListeners.push(fn);
+}
+
 /** Wheel zoom step per notch of 100 delta units. */
 const WHEEL_ZOOM_BASE = 1.1;
 
@@ -74,7 +80,11 @@ export function createViewport(): { root: HTMLElement; canvas: HTMLElement } {
   let panning = false;
   let last = { x: 0, y: 0 };
   let moveBusy = false;
-  const send = (ev: InputEventDto) => call(commands.inputEvent(ev)).then(() => call(commands.renderFrame()));
+  const send = (ev: InputEventDto) =>
+    call(commands.inputEvent(ev)).then(async () => {
+      for (const fn of inputListeners) await fn(ev);
+      await call(commands.renderFrame());
+    });
 
   canvas.addEventListener("pointerdown", (e) => {
     canvas.focus();

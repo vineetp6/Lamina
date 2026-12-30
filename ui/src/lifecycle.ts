@@ -9,15 +9,6 @@ import { getSlots, shellHooks } from "./hooks";
 export const AUTOSAVE_POLL_MS = 1000;
 const LAST_PATH_KEY = "lamina.lastPath";
 
-/** Asks the user for a file path. Returns 
-ull` when cancelled. */
-export type PathPicker = (title: string, initial: string) => Promise<string | null>;
-
-export interface LifecycleOptions {
-  /** Replaces the built-in text-entry dialog, e.g. with a native file picker. */
-  pickPath?: PathPicker;
-}
-
 export type Shortcut = "undo" | "redo" | "save" | "saveAs" | "new" | "open";
 
 /** Maps a key event to a lifecycle shortcut, or 
@@ -123,19 +114,6 @@ function modal(
   });
 }
 
-const defaultPicker: PathPicker = async (title, initial) => {
-  const r = await modal(title, "Enter the full path of the .lamina file.", [
-    { id: "cancel", label: "Cancel" },
-    { id: "ok", label: "OK", primary: true },
-  ], initial);
-  const text = r.text.trim();
-  return r.id === "ok" && text !== "" ? text : null;
-};
-
-function withExtension(path: string): string {
-  return /\.lamina$/i.test(path) ? path : `${path}.lamina`;
-}
-
 export interface Lifecycle {
   info: DocumentInfoDto | null;
   newDocument(): Promise<void>;
@@ -153,8 +131,7 @@ export interface Lifecycle {
  * Wires the document lifecycle. Call after `mountShell` has resolved, because it needs the
  * toolbar and dialog slots.
  */
-export async function initLifecycle(opts: LifecycleOptions = {}): Promise<Lifecycle> {
-  const pickPath = opts.pickPath ?? defaultPicker;
+export async function initLifecycle(): Promise<Lifecycle> {
   const slots = getSlots();
   const disposers: Array<() => void> = [];
   let dirty = false;
@@ -177,9 +154,8 @@ export async function initLifecycle(opts: LifecycleOptions = {}): Promise<Lifecy
 
     async openDocument() {
       if (!(await confirmDiscard())) return;
-      const path = await pickPath("Open document", self.info?.path ?? "");
-      if (!path) return;
-      applyInfo(await call(commands.openDocument(path)));
+      // The native dialog returns null when cancelled; the document then stays as it is (Req 4.3).
+      applyInfo(await call(commands.openDocumentDialog()) ?? undefined);
     },
 
     async save() {
@@ -190,11 +166,10 @@ export async function initLifecycle(opts: LifecycleOptions = {}): Promise<Lifecy
     },
 
     async saveAs() {
-      const picked = await pickPath("Save document as", self.info?.path ?? "");
-      if (!picked) return false;
-      const info = await call(commands.saveDocument(withExtension(picked)));
+      const info = await call(commands.saveDocumentDialog());
+      if (!info) return false;
       applyInfo(info);
-      return info !== undefined;
+      return true;
     },
 
     async undo() {
@@ -244,8 +219,15 @@ export async function initLifecycle(opts: LifecycleOptions = {}): Promise<Lifecy
   }
 
   async function stepHistory(p: ReturnType<typeof commands.undo>): Promise<void> {
-    const changed = await call(p);
-    if (changed) await call(commands.renderFrame());
+    const state = await call(p);
+    if (!state) return;
+    setHistory(state.can_undo, state.can_redo);
+    if (state.changed) await call(commands.renderFrame());
+  }
+
+  function setHistory(canUndo: boolean, canRedo: boolean): void {
+    undoBtn.disabled = !canUndo;
+    redoBtn.disabled = !canRedo;
   }
 
   function render(): void {
@@ -259,18 +241,22 @@ export async function initLifecycle(opts: LifecycleOptions = {}): Promise<Lifecy
     if (!info) return;
     self.info = info;
     dirty = info.dirty;
+    setHistory(info.can_undo, info.can_redo);
     writeLastPath(info.path);
     render();
     shellHooks.documentChanged.emit(info);
     void call(commands.renderFrame());
   }
 
+  const undoBtn = mkButton("Undo", "Undo (Ctrl+Z)", () => void self.undo());
+  const redoBtn = mkButton("Redo", "Redo (Ctrl+Shift+Z)", () => void self.redo());
+  setHistory(false, false);
   slots.toolbarActions.append(
     mkButton("New", "New document (Ctrl+N)", () => void self.newDocument()),
     mkButton("Open", "Open document (Ctrl+O)", () => void self.openDocument()),
     mkButton("Save", "Save (Ctrl+S)", () => void self.save()),
-    mkButton("Undo", "Undo (Ctrl+Z)", () => void self.undo()),
-    mkButton("Redo", "Redo (Ctrl+Shift+Z)", () => void self.redo()),
+    undoBtn,
+    redoBtn,
     title,
   );
 
@@ -299,6 +285,10 @@ export async function initLifecycle(opts: LifecycleOptions = {}): Promise<Lifecy
     render();
   });
   disposers.push(unlistenDirty);
+
+  // Enable Undo and Redo only when the history has a step to run (Req 4.4).
+  const unlistenHistory = await events.historyChanged.listen((e) => setHistory(e.payload.can_undo, e.payload.can_redo));
+  disposers.push(unlistenHistory);
 
   // Autosave: the backend decides when the interval has passed and whether the document is dirty.
   const timer = setInterval(() => void call(commands.autosaveTick()), AUTOSAVE_POLL_MS);

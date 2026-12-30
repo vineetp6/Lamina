@@ -32,6 +32,39 @@ async saveDocument(path: string | null) : Promise<Result<DocumentInfoDto, Bridge
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * Stores the current state as a named snapshot in the document file.
+ */
+async createSnapshot(name: string) : Promise<Result<SnapshotDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("create_snapshot", { name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Lists the snapshots stored in the document file.
+ */
+async listSnapshots() : Promise<Result<SnapshotDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("list_snapshots") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Opens a snapshot as a new unsaved branch; the stored current state is not changed.
+ */
+async restoreSnapshot(id: number) : Promise<Result<DocumentInfoDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("restore_snapshot", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async restoreRecovery(path: string) : Promise<Result<DocumentInfoDto, BridgeError>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("restore_recovery", { path }) };
@@ -90,7 +123,7 @@ async setTool(tool: ToolDto) : Promise<Result<null, BridgeError>> {
     else return { status: "error", error: e  as any };
 }
 },
-async undo() : Promise<Result<boolean, BridgeError>> {
+async undo() : Promise<Result<HistoryStateDto, BridgeError>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("undo") };
 } catch (e) {
@@ -98,9 +131,65 @@ async undo() : Promise<Result<boolean, BridgeError>> {
     else return { status: "error", error: e  as any };
 }
 },
-async redo() : Promise<Result<boolean, BridgeError>> {
+async redo() : Promise<Result<HistoryStateDto, BridgeError>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("redo") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Current Undo and Redo availability.
+ */
+async getHistory() : Promise<Result<HistoryStateDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_history") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Current fill and stroke of a node.
+ */
+async getStyle(id: number) : Promise<Result<NodeStyleDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_style", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Shows the native Open dialog and opens the chosen file. Returns `null` when cancelled.
+ */
+async openDocumentDialog() : Promise<Result<DocumentInfoDto | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("open_document_dialog") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Shows the native Save As dialog and saves to the chosen file. Returns `null` when cancelled.
+ */
+async saveDocumentDialog() : Promise<Result<DocumentInfoDto | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("save_document_dialog") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Shows the native Export dialog and starts writing the Artboard as SVG. Returns the job id
+ * (its payload is the written path), or `null` when the dialog is cancelled.
+ */
+async exportSvgDialog(artboard: number | null, options: SvgOptionsDto) : Promise<Result<number | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("export_svg_dialog", { artboard, options }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -155,9 +244,87 @@ async rulerTicks(axis: AxisDto) : Promise<Result<RulerTickDto[], BridgeError>> {
 }
 },
 /**
- * Exports an Artboard (the first one when `artboard` is `null`) as SVG to `path`.
+ * Replaces the guides the Snapper snaps to.
  */
-async exportSvg(artboard: number | null, path: string, options: SvgOptionsDto) : Promise<Result<null, BridgeError>> {
+async setGuides(guides: GuideDto[]) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_guides", { guides }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Alignment guides and equal-spacing indicators for the move in progress.
+ */
+async getSmartGuides() : Promise<Result<SmartGuidesDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_smart_guides") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Distances from the selection to the Node under the screen point (x, y) (Alt overlay).
+ */
+async measureAt(x: number, y: number) : Promise<Result<MeasurementDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("measure_at", { x, y }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * State of the live corner widget for the last created rectangle.
+ */
+async getCornerWidget() : Promise<Result<CornerWidgetDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_corner_widget") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Quick Pen segment hover, insertion point and selected anchor, in world units.
+ */
+async getPenOverlay() : Promise<Result<PenOverlayDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_pen_overlay") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Drags a rectangle corner (0 = top-left, clockwise) to the screen point (x, y).
+ */
+async liveCornerUpdate(corner: number, x: number, y: number) : Promise<Result<CornerWidgetDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("live_corner_update", { corner, x, y }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Ends a corner drag and commits the new radius as one command.
+ */
+async commitLiveCorner() : Promise<Result<CornerWidgetDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("commit_live_corner") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Starts exporting an Artboard (the first one when `artboard` is `null`) as SVG to `path`.
+ * Returns the job id; the result arrives in a `JobProgress` event.
+ */
+async exportSvg(artboard: number | null, path: string, options: SvgOptionsDto) : Promise<Result<number, BridgeError>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("export_svg", { artboard, path, options }) };
 } catch (e) {
@@ -187,6 +354,2680 @@ async renderFrame() : Promise<Result<null, BridgeError>> {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * The active Workspace (persisted across launches).
+ */
+async getWorkspace() : Promise<Result<Workspace, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_workspace") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Switches Workspace and saves the choice. The open document is not changed.
+ */
+async setWorkspace(workspace: Workspace) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_workspace", { workspace }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Preset envelope mesh over a path's bounds.
+ */
+async warpPreset(id: number, preset: WarpPresetDto, amount: number) : Promise<Result<WarpMeshDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("warp_preset", { id, preset, amount }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Warped outline as SVG path data while a control point is dragged. The document is unchanged.
+ */
+async warpPreview(id: number, mesh: WarpMeshDto) : Promise<Result<string[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("warp_preview", { id, mesh }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Commits the warp. Expand rewrites the path; otherwise a warped copy is added and returned.
+ */
+async warpApply(id: number, mesh: WarpMeshDto, expand: boolean) : Promise<Result<number | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("warp_apply", { id, mesh, expand }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Creates or reconfigures the perspective grid, including visibility and active plane.
+ */
+async setPerspectiveGrid(config: GridConfigDto) : Promise<Result<GridOverlayDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_perspective_grid", { config }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async getPerspectiveGrid() : Promise<Result<GridOverlayDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_perspective_grid") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Snaps a document point onto the active grid plane.
+ */
+async snapToGrid(x: number, y: number) : Promise<Result<PointDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("snap_to_grid", { x, y }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Neutral parameters for an adjustment type (`curves`, `levels`, `hue_saturation`, ...).
+ */
+async adjustmentDefault(name: string) : Promise<Result<AdjustmentDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("adjustment_default", { name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds an adjustment on top of the first artboard. Returns its node.
+ */
+async adjustmentCreate(name: string, params: AdjustmentDto) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("adjustment_create", { name, params }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async adjustmentGet(id: number) : Promise<Result<AdjustmentDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("adjustment_get", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Replaces the parameters of an adjustment as one history step.
+ */
+async adjustmentSet(id: number, params: AdjustmentDto) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("adjustment_set", { id, params }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Shows the native Open dialog for `.cube` files and imports the chosen LUT, into `target`
+ * when given or as a new Color Lookup. Returns `null` when cancelled. A malformed file is an
+ * error naming the offending line.
+ */
+async adjustmentImportCubeDialog(target: number | null) : Promise<Result<number | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("adjustment_import_cube_dialog", { target }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Layer Styles of a node, bottom first.
+ */
+async fxStylesGet(id: number) : Promise<Result<StyleDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("fx_styles_get", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Replaces the Layer Styles of a node as one history step.
+ */
+async fxStylesSet(id: number, styles: StyleDto[]) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("fx_styles_set", { id, styles }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * CSS declarations for the shadow and overlay styles of a node.
+ */
+async fxStylesCss(id: number) : Promise<Result<string, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("fx_styles_css", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The filter stack of a Smart Container.
+ */
+async fxFiltersGet(id: number) : Promise<Result<FilterEntryDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("fx_filters_get", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds a filter at `index`, or at the end when `index` is `null`.
+ */
+async fxFilterAdd(id: number, spec: FilterDto, index: number | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("fx_filter_add", { id, spec, index }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Replaces the parameters and enabled flag of the filter at `index`.
+ */
+async fxFilterSet(id: number, index: number, spec: FilterDto, enabled: boolean) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("fx_filter_set", { id, index, spec, enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async fxFilterRemove(id: number, index: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("fx_filter_remove", { id, index }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Fills and strokes of a node, bottom first.
+ */
+async getAppearance(id: number) : Promise<Result<AppearanceDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_appearance", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Replaces a node's fills and strokes (bottom first) in one history step.
+ */
+async setAppearance(id: number, items: AppearanceItemDto[]) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_appearance", { id, items }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Moves a stack item to a new paint position.
+ */
+async reorderAppearanceItem(id: number, from: number, to: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("reorder_appearance_item", { id, from, to }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Outline an Offset Path would create, without changing the document.
+ */
+async previewOffsetPath(id: number, distance: number, join: JoinDto, miterLimit: number) : Promise<Result<OffsetPreviewDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("preview_offset_path", { id, distance, join, miterLimit }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Creates the offset path as a new node above the original.
+ */
+async offsetPath(id: number, distance: number, join: JoinDto, miterLimit: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("offset_path", { id, distance, join, miterLimit }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Converts a node's appearance into plain paths that render the same.
+ */
+async expandAppearance(id: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("expand_appearance", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Applies a Boolean to the nodes as one undoable step. Non-destructive keeps the sources.
+ */
+async applyBoolean(op: BooleanOpDto, ids: number[], nonDestructive: boolean) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("apply_boolean", { op, ids, nonDestructive }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Loads the selected shapes into the Shape Builder.
+ */
+async shapeBuilderBegin() : Promise<Result<ShapeBuilderStateDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("shape_builder_begin") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sends a pointer or key event to the Shape Builder. Release applies one command.
+ */
+async shapeBuilderEvent(event: InputEventDto) : Promise<Result<ShapeBuilderStateDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("shape_builder_event", { event }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Leaves the Shape Builder without changing the document.
+ */
+async shapeBuilderEnd() : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("shape_builder_end") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The Symbol library.
+ */
+async getSymbols() : Promise<Result<SymbolDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_symbols") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Makes a symbol from the nodes and replaces them with a selected instance.
+ */
+async createSymbol(ids: number[], name: string) : Promise<Result<SymbolDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("create_symbol", { ids, name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Replaces the symbol's definition with copies of the nodes. Every instance updates.
+ */
+async updateSymbol(symbol: number, ids: number[]) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("update_symbol", { symbol, ids }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds an instance of the symbol at `(x, y)`. Returns the instance.
+ */
+async placeSymbol(symbol: number, x: number, y: number) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("place_symbol", { symbol, x, y }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The overrides of an instance.
+ */
+async getSymbolInstance(id: number) : Promise<Result<InstanceDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_symbol_instance", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets or clears the tint of an instance.
+ */
+async setSymbolTint(id: number, tint: RgbaDto | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_symbol_tint", { id, tint }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets or clears the transform override of an instance (six affine coefficients).
+ */
+async setSymbolTransform(id: number, transform: number[] | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_symbol_transform", { id, transform }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Restores instances to the definition.
+ */
+async resetSymbolOverrides(ids: number[]) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("reset_symbol_overrides", { ids }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Deletes a symbol. With instances, `policy` is required.
+ */
+async deleteSymbol(symbol: number, policy: DeletePolicyDto | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("delete_symbol", { symbol, policy }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Repeated tile geometry over a rectangle in tile coordinates. The document is unchanged.
+ */
+async patternPreview(request: PatternRequestDto, x0: number, y0: number, x1: number, y1: number) : Promise<Result<PatternPreviewDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("pattern_preview", { request, x0, y0, x1, y1 }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds the pattern to a node's fills, or replaces the pattern at `replace`.
+ */
+async patternApply(target: number, request: PatternRequestDto, replace: number | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("pattern_apply", { target, request, replace }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The pattern fills of a node.
+ */
+async patternList(id: number) : Promise<Result<PatternInfoDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("pattern_list", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Removes the pattern fill at `index`.
+ */
+async patternRemove(id: number, index: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("pattern_remove", { id, index }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Blends two or more paths. Returns the blend group.
+ */
+async blendCreate(ids: number[], steps: number, spacing: BlendSpacingDto) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("blend_create", { ids, steps, spacing }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Changes the step count and spacing of a blend group.
+ */
+async blendUpdate(id: number, steps: number, spacing: BlendSpacingDto) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("blend_update", { id, steps, spacing }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Settings of a blend group, or nothing for other nodes.
+ */
+async blendGet(id: number) : Promise<Result<BlendInfoDto | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("blend_get", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Outlines of the trace at the given preset, scaled by `scale`. The document is unchanged.
+ */
+async tracePreview(bitmap: BitmapDto, preset: TracePresetDto, scale: number) : Promise<Result<TraceLayerDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("trace_preview", { bitmap, preset, scale }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Starts tracing the bitmap into a group of filled paths on the first artboard. Returns the
+ * job id. When the job is done its payload is the group's id as JSON.
+ */
+async traceApply(bitmap: BitmapDto, preset: TracePresetDto, x: number, y: number, scale: number) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("trace_apply", { bitmap, preset, x, y, scale }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds a QR code or barcode at `(x, y)`. Invalid input is an error and adds nothing.
+ */
+async codeCreate(spec: CodeSpecDto, x: number, y: number) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("code_create", { spec, x, y }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Regenerates a code after an edit. Invalid input is an error and the code is unchanged.
+ */
+async codeUpdate(id: number, spec: CodeSpecDto) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("code_update", { id, spec }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Generator settings of a code node.
+ */
+async codeGet(id: number) : Promise<Result<CodeSpecDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("code_get", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Imports a PNG, JPEG or WebP file as a raster layer on the first artboard. Returns the layer.
+ */
+async importImage(path: string) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("import_image", { path }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Shows the native Open dialog for images and imports the chosen file. Returns `null` when
+ * cancelled.
+ */
+async importImageDialog() : Promise<Result<number | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("import_image_dialog") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The layer the retouch tools edit and its corners in world units.
+ */
+async retouchTarget() : Promise<Result<RetouchTargetDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("retouch_target") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * One Clone Stamp or Healing Brush stroke.
+ */
+async retouchStroke(tool: RetouchToolDto, stroke: RetouchStrokeDto) : Promise<Result<RetouchResultDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("retouch_stroke", { tool, stroke }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Spot Healing at a point; the source is picked automatically.
+ */
+async retouchSpotHeal(at: PointDto, radius: number) : Promise<Result<RetouchResultDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("retouch_spot_heal", { at, radius }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * One Liquify stroke.
+ */
+async retouchLiquify(mode: LiquifyModeDto, points: PointDto[], radius: number, strength: number) : Promise<Result<RetouchResultDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("retouch_liquify", { mode, points, radius, strength }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Ends the Liquify session so Reconstruct no longer reaches back to earlier strokes.
+ */
+async retouchLiquifyEnd() : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("retouch_liquify_end") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Puppet Warp from pin moves.
+ */
+async retouchPuppetWarp(pins: PinDto[]) : Promise<Result<RetouchResultDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("retouch_puppet_warp", { pins }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Mesh Transform with the destination points of a `(cols + 1) x (rows + 1)` grid.
+ */
+async retouchMeshTransform(cols: number, rows: number, points: PointDto[]) : Promise<Result<RetouchResultDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("retouch_mesh_transform", { cols, rows, points }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Perspective Crop of the quad (top-left, top-right, bottom-right, bottom-left).
+ */
+async retouchPerspectiveCrop(quad: PointDto[]) : Promise<Result<RetouchResultDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("retouch_perspective_crop", { quad }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Whether an Inpainting provider is configured, and how to configure one if not.
+ */
+async inpaintAvailable() : Promise<Result<InpaintStatusDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("inpaint_available") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Object removal: fills the active selection through the Inpainting provider.
+ */
+async inpaintRemove() : Promise<Result<RetouchResultDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("inpaint_remove") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Canvas extension by the given margins in pixels, filled by the Inpainting provider.
+ */
+async inpaintExtend(left: number, top: number, right: number, bottom: number) : Promise<Result<RetouchResultDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("inpaint_extend", { left, top, right, bottom }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Loads a grayscale PNG as the custom brush tip.
+ */
+async brushImportTip(path: string) : Promise<Result<BrushTipInfoDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("brush_import_tip", { path }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Shows the native Open dialog for a PNG tip and loads it. Returns `null` when cancelled.
+ */
+async brushImportTipDialog() : Promise<Result<BrushTipInfoDto | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("brush_import_tip_dialog") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets the brush. With `mask` the strokes paint that node's raster mask toward `mask_value`.
+ */
+async brushConfigure(settings: BrushSettingsDto, mask: number | null, maskValue: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("brush_configure", { settings, mask, maskValue }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * One pointer event of a stroke. Returns the result when the stroke finished.
+ */
+async brushEvent(event: BrushEventDto) : Promise<Result<BrushResultDto | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("brush_event", { event }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Drops an unfinished stroke.
+ */
+async brushCancel() : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("brush_cancel") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The mask of a node, or `null` when it has none.
+ */
+async maskGet(node: number) : Promise<Result<MaskInfoDto | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("mask_get", { node }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds a raster mask to a raster layer or group.
+ */
+async maskAdd(node: number, fromSelection: boolean, hideAll: boolean) : Promise<Result<MaskInfoDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("mask_add", { node, fromSelection, hideAll }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Uses a path as the clipping mask of a node.
+ */
+async maskSetClip(node: number, clip: number, inverted: boolean) : Promise<Result<MaskInfoDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("mask_set_clip", { node, clip, inverted }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Removes the mask of a node.
+ */
+async maskRemove(node: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("mask_remove", { node }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets whether the mask hides or shows its area.
+ */
+async maskSetInverted(node: number, inverted: boolean) : Promise<Result<MaskInfoDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("mask_set_inverted", { node, inverted }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Paints one brush stroke on the raster mask (255 reveals, 0 hides). One undo step.
+ */
+async maskPaint(node: number, stroke: MaskStrokeDto) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("mask_paint", { node, stroke }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Refine Edge: feathers the mask, keeping fine detail when `edge_detail` is set.
+ */
+async maskRefine(node: number, feather: number, edgeDetail: boolean) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("mask_refine", { node, feather, edgeDetail }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The channels the Channels panel lists.
+ */
+async channelsGet(cmyk: boolean) : Promise<Result<ChannelsDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("channels_get", { cmyk }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Shows or hides a red, green or blue channel in the viewport.
+ */
+async channelSetVisible(kind: ChannelKindDto, visible: boolean) : Promise<Result<ChannelsDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("channel_set_visible", { kind, visible }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Stores the active selection as an alpha channel.
+ */
+async channelSaveSelection(name: string) : Promise<Result<AlphaChannelDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("channel_save_selection", { name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Makes an alpha channel the active selection.
+ */
+async channelLoad(id: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("channel_load", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Deletes an alpha channel.
+ */
+async channelDelete(id: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("channel_delete", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds a container with embedded, linked or sub-document content. Returns its node.
+ */
+async smartContainerCreate(content: ContentSourceDto) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("smart_container_create", { content }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Replace Content: keeps the warp and filters. One history step.
+ */
+async smartContainerReplace(id: number, content: ContentSourceDto) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("smart_container_replace", { id, content }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets the four warp corners (container space), or clears the warp with `null`.
+ */
+async smartContainerSetWarp(id: number, corners: PointDto[] | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("smart_container_set_warp", { id, corners }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async smartContainerGet(id: number) : Promise<Result<SmartContainerDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("smart_container_get", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Containers whose linked file is missing.
+ */
+async smartContainerMissing() : Promise<Result<number[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("smart_container_missing") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Native Open dialog for a mockup image. Returns `null` when cancelled.
+ */
+async smartContainerPickImage() : Promise<Result<string | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("smart_container_pick_image") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Chooses the selection tool and its settings.
+ */
+async selectionSetTool(tool: SelectionToolDto) : Promise<Result<SelectionOverlayDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("selection_set_tool", { tool }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sends a pointer or key event to the selection tool. Shift at the press adds to the selection
+ * and Alt subtracts from it.
+ */
+async selectionInput(event: InputEventDto) : Promise<Result<SelectionOverlayDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("selection_input", { event }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Returns what the viewport draws for the selection.
+ */
+async selectionGet() : Promise<Result<SelectionOverlayDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("selection_get") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Selects the whole target area.
+ */
+async selectionSelectAll() : Promise<Result<SelectionOverlayDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("selection_select_all") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Removes the selection.
+ */
+async selectionClear() : Promise<Result<SelectionOverlayDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("selection_clear") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Swaps selected and unselected pixels.
+ */
+async selectionInvert() : Promise<Result<SelectionOverlayDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("selection_invert") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Softens the selection edge by the given radius in pixels.
+ */
+async selectionFeather(radius: number) : Promise<Result<SelectionOverlayDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("selection_feather", { radius }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Turns Quick Mask on or off.
+ */
+async selectionSetQuickMask(on: boolean) : Promise<Result<SelectionOverlayDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("selection_set_quick_mask", { on }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The swatch list of this session.
+ */
+async listSwatches() : Promise<Result<SwatchDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("list_swatches") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds a swatch. Edits to a global swatch update every node bound to it.
+ */
+async createSwatch(name: string, color: RgbaDto, global: boolean) : Promise<Result<SwatchDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("create_swatch", { name, color, global }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Renames a swatch and or changes its colour.
+ */
+async editSwatch(id: number, name: string | null, color: RgbaDto | null) : Promise<Result<SwatchDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("edit_swatch", { id, name, color }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Removes a swatch that no node uses.
+ */
+async deleteSwatch(id: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("delete_swatch", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Applies a swatch to the `fill` or `stroke` of a vector path and links them.
+ */
+async applySwatch(id: number, node: number, property: string) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("apply_swatch", { id, node, property }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The shipped swatch books followed by the imported ones.
+ */
+async listSwatchBooks() : Promise<Result<SwatchBookDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("list_swatch_books") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds a swatch book from JSON text.
+ */
+async importSwatchBook(json: string) : Promise<Result<SwatchBookDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("import_swatch_book", { json }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The JSON text of a swatch book.
+ */
+async exportSwatchBook(name: string) : Promise<Result<string, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("export_swatch_book", { name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds one entry of a book to the swatch list.
+ */
+async addBookSwatch(book: string, index: number) : Promise<Result<SwatchDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("add_book_swatch", { book, index }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The distinct colours of the nodes and their descendants.
+ */
+async recolorPalette(ids: number[]) : Promise<Result<RgbaDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("recolor_palette", { ids }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * What each palette colour becomes under a harmony move. Changes nothing.
+ */
+async recolorPreview(ids: number[], mv: HarmonyMoveDto, lockContrast: boolean) : Promise<Result<RecolorPreviewDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("recolor_preview", { ids, mv, lockContrast }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Recolors the nodes as one undoable step.
+ */
+async recolorApply(ids: number[], mv: HarmonyMoveDto, lockContrast: boolean) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("recolor_apply", { ids, mv, lockContrast }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Hues of a harmony rule around a base hue.
+ */
+async harmonyWheel(rule: HarmonyDto, baseHue: number) : Promise<Result<number[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("harmony_wheel", { rule, baseHue }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Pages with numbering, spreads, Parent Pages and the baseline grid.
+ */
+async pagesList() : Promise<Result<PagesDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("pages_list") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * A small SVG picture of a page.
+ */
+async pageThumbnail(page: number) : Promise<Result<string, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("page_thumbnail", { page }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds a page at the end, or into a spread. parent is a Parent Page.
+ */
+async pageAdd(width: number, height: number, parent: number | null, spread: number | null) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("page_add", { width, height, parent, spread }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds a spread of facing pages.
+ */
+async spreadAdd(width: number, height: number, pages: number, parent: number | null) : Promise<Result<number[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("spread_add", { width, height, pages, parent }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds a Parent Page.
+ */
+async parentPageAdd(width: number, height: number) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("parent_page_add", { width, height }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Assigns a Parent Page to a page, or removes it with null.
+ */
+async pageSetParent(page: number, parent: number | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("page_set_parent", { page, parent }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Moves or hides a Parent Page item on one page. null removes the override.
+ */
+async pageOverrideItem(page: number, item: number, over: ItemOverrideDto | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("page_override_item", { page, item, over }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets the margins and columns of a page. null inherits the Parent Page grid.
+ */
+async pageSetGrid(page: number, grid: GridDto | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("page_set_grid", { page, grid }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Starts a section at a page. With no start and no marker the section is removed.
+ */
+async pageSetSection(page: number, start: number | null, marker: string | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("page_set_section", { page, start, marker }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets or clears the document baseline grid.
+ */
+async baselineSet(grid: BaselineDto | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("baseline_set", { grid }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Appends brand guideline pages built from swatches, styles, tokens and symbols.
+ */
+async brandGenerate() : Promise<Result<BrandResultDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("brand_generate") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Creates a text frame at (x, y, width, height). With no width or height it is point text.
+ */
+async textCreate(parent: number | null, rect: [number, number, number, number], text: string) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("text_create", { parent, rect, text }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Everything the text panels show about a frame.
+ */
+async textGet(id: number) : Promise<Result<TextFrameDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("text_get", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Replaces a UTF-16 range of the frame's text.
+ */
+async textEdit(id: number, start: number, end: number, replacement: string) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("text_edit", { id, start, end, replacement }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Applies character properties to a range, or to the base style with null.
+ */
+async textSetStyle(id: number, range: [number, number] | null, patch: CharPatchDto) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("text_set_style", { id, range, patch }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * All paragraph, character and object styles.
+ */
+async stylesList() : Promise<Result<TextStyleDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("styles_list") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Defines a style and returns its id.
+ */
+async styleDefine(name: string, kind: StyleKindDto, basedOn: number | null, def: StyleDefDto) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("style_define", { name, kind, basedOn, def }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Edits a style. Every text that uses it follows.
+ */
+async styleEdit(id: number, name: string | null, basedOn: number | null, clearBasedOn: boolean, def: StyleDefDto | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("style_edit", { id, name, basedOn, clearBasedOn, def }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Applies a style to a frame or a UTF-16 range of it.
+ */
+async styleApply(frame: number, style: number, range: [number, number] | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("style_apply", { frame, style, range }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Links a frame to the next one, or ends the thread with null.
+ */
+async textThread(from: number, to: number | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("text_thread", { from, to }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets how other text wraps around a node.
+ */
+async textWrapSet(id: number, mode: WrapModeDto, offset: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("text_wrap_set", { id, mode, offset }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Inserts a table of contents built from the story that starts at head.
+ */
+async tocInsert(head: number, width: number, height: number) : Promise<Result<TocResultDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("toc_insert", { head, width, height }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Inserts a footnote or endnote at a UTF-16 offset.
+ */
+async noteInsert(frame: number, anchor: number, endnote: boolean, text: string) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("note_insert", { frame, anchor, endnote, text }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Glyphs of a font family for the glyph picker.
+ */
+async glyphList(family: string, weight: number, italic: boolean, filter: string, limit: number) : Promise<Result<GlyphPageDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("glyph_list", { family, weight, italic, filter, limit }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Replaces a text frame with vector outlines.
+ */
+async textToOutlines(id: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("text_to_outlines", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Creates an empty table at a world position.
+ */
+async tableCreate(parent: number | null, x: number, y: number, rows: number, columns: number) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("table_create", { parent, x, y, rows, columns }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async tableGet(id: number) : Promise<Result<TableDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("table_get", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async tableEditCell(id: number, row: number, col: number, text: string) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("table_edit_cell", { id, row, col, text }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async tableSetStyle(id: number, style: TableStyleDto, cellStyles: CellStyleDto[]) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("table_set_style", { id, style, cellStyles }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The {{field}} names a template uses.
+ */
+async mergeFields(template: number) : Promise<Result<string[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("merge_fields", { template }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Asks for a CSV or JSON file and starts merging it into copies of the template. Returns the
+ * job id (its payload is a `MergeReportDto` as JSON), or null when cancelled.
+ */
+async dataMergeDialog(template: number) : Promise<Result<number | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("data_merge_dialog", { template }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Runs Preflight and lists the issues, most severe first.
+ */
+async preflightRun(minPpi: number) : Promise<Result<PreflightIssueDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("preflight_run", { minPpi }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Ink separations, print simulation and TAC heat map of a page.
+ */
+async prepressSeparations(area: number | null, options: PrepressOptionsDto) : Promise<Result<PrepressDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("prepress_separations", { area, options }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The TAC limit used last, in percent.
+ */
+async prepressTacLimit() : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("prepress_tac_limit") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async dielineList() : Promise<Result<DielineDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dieline_list") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Moves nodes into a new Dieline layer, or retags one Dieline.
+ */
+async dielineTag(ids: number[], tag: DielineTagDto) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dieline_tag", { ids, tag }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Dissolves a Dieline layer.
+ */
+async dielineUntag(id: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dieline_untag", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Asks for a folder or a zip file and starts packaging the saved document there. Returns the
+ * job id (its payload is a `PackageReportDto` as JSON), or null when cancelled.
+ */
+async packageDialog(zip: boolean) : Promise<Result<number | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("package_dialog", { zip }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Starts writing the document to `path` as PDF. Returns the job id. When the job is done its
+ * payload is a `PdfExportOutcomeDto` as JSON; broken profile rules are listed there.
+ */
+async exportPdf(path: string, options: PdfExportOptionsDto) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("export_pdf", { path, options }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Asks where to save the PDF, then starts the export. Returns the job id, or null when the
+ * dialog is cancelled.
+ */
+async exportPdfDialog(options: PdfExportOptionsDto) : Promise<Result<number | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("export_pdf_dialog", { options }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Every slice with its size and the pixel size of each output.
+ */
+async slicesList() : Promise<Result<SliceDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("slices_list") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds a slice and returns its id. One undoable step.
+ */
+async sliceAdd(name: string, source: SliceSourceDto, outputs: SliceOutputDto[]) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("slice_add", { name, source, outputs }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Replaces a slice's name, source and outputs. One undoable step.
+ */
+async sliceEdit(id: number, name: string, source: SliceSourceDto, outputs: SliceOutputDto[]) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("slice_edit", { id, name, source, outputs }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async sliceRemove(id: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("slice_remove", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Asks for a folder, then exports the slices with these ids (all when null) into it. Returns
+ * the job id (its payload is a `SliceExportReportDto` as JSON), or null when cancelled.
+ */
+async slicesExportDialog(ids: number[] | null) : Promise<Result<number | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("slices_export_dialog", { ids }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Asks where to save the animation file, then writes the prototype transitions as CSS or
+ * JSON. Returns the job id (its payload is the path as a JSON string), or null when cancelled.
+ */
+async animationExportDialog(format: AnimationFormatDto) : Promise<Result<number | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("animation_export_dialog", { format }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The auto-layout settings of a node and its child settings, with the overflow flag.
+ */
+async autolayoutGet(id: number) : Promise<Result<AutoLayoutInfoDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("autolayout_get", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets the auto-layout of a frame, or removes it with null.
+ */
+async autolayoutSet(id: number, layout: AutoLayoutDto | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("autolayout_set", { id, layout }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets how a child is sized in its auto-layout parent, and its grid cell.
+ */
+async childSizingSet(id: number, width: AxisSizingDto, height: AxisSizingDto, cell: GridCellDto | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("child_sizing_set", { id, width, height, cell }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Takes a child out of the flow and pins it to its frame, or puts it back with null.
+ */
+async absoluteSet(id: number, pin: AbsolutePinDto | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("absolute_set", { id, pin }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async zIndexSet(id: number, zIndex: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("z_index_set", { id, zIndex }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets the pin constraints of a node, or clears them with null.
+ */
+async pinsSet(id: number, pin: PinModesDto | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("pins_set", { id, pin }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The document's breakpoints.
+ */
+async breakpointsList() : Promise<Result<BreakpointDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("breakpoints_list") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async breakpointsSet(list: BreakpointDto[]) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("breakpoints_set", { list }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The size of a frame.
+ */
+async frameSizeGet(id: number) : Promise<Result<FrameSizeDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("frame_size_get", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Shows a frame at a new size in the viewport, pins applied, without changing the document.
+ */
+async frameResizePreview(id: number, width: number, height: number) : Promise<Result<ResizePreviewDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("frame_resize_preview", { id, width, height }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Drops the live resize preview.
+ */
+async frameResizeCancel() : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("frame_resize_cancel") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Resizes the frame for real as one undoable step.
+ */
+async frameResizeCommit(id: number, width: number, height: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("frame_resize_commit", { id, width, height }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Resizes a frame to the width of a named breakpoint.
+ */
+async breakpointResizeTo(id: number, name: string) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("breakpoint_resize_to", { id, name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The main components of the document.
+ */
+async componentsList() : Promise<Result<ComponentDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("components_list") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The node properties an Instance override can set.
+ */
+async overrideProperties() : Promise<Result<string[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("override_properties") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Turns sibling nodes into a main Component.
+ */
+async componentCreate(ids: number[], name: string) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("component_create", { ids, name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Replaces the variant matrix, properties and slots of a main Component.
+ */
+async componentEdit(id: number, def: ComponentDefDto) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("component_edit", { id, def }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Places an Instance of a component next to it.
+ */
+async componentInstanceCreate(component: number, x: number, y: number) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("component_instance_create", { component, x, y }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The variant, property values, overrides and slot fills of an Instance.
+ */
+async instanceGet(id: number) : Promise<Result<ComponentInstanceDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("instance_get", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async instanceVariantSet(id: number, selection: SelEntryDto[]) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("instance_variant_set", { id, selection }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async instanceOverrideSet(id: number, path: string, property: string, value: string) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("instance_override_set", { id, path, property, value }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Reset Override: the property follows the main component again.
+ */
+async instanceOverrideReset(id: number, path: string, property: string) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("instance_override_reset", { id, path, property }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async instancePropSet(id: number, name: string, value: string) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("instance_prop_set", { id, name, value }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Puts a new auto-layout frame into a slot of an Instance.
+ */
+async instanceSlotFill(id: number, slot: string) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("instance_slot_fill", { id, slot }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Replaces an Instance by plain nodes. Returns the new group.
+ */
+async instanceDetach(id: number) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("instance_detach", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The visual diff of a main component against its baseline. With reset, the current state
+ * becomes the baseline.
+ */
+async componentDiff(id: number, variant: SelEntryDto[], reset: boolean) : Promise<Result<ComponentDiffDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("component_diff", { id, variant, reset }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The frame, artboard or page under a world point and its nearest edge midpoint, for dragging
+ * a connector end onto a frame. Null over empty canvas.
+ */
+async connectorAnchorAt(x: number, y: number, tolerance: number) : Promise<Result<ConnectorAnchorDto | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("connector_anchor_at", { x, y, tolerance }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Joins two ends with a connector. Returns its id.
+ */
+async connectorCreate(from: ConnectorAnchorDto, to: ConnectorAnchorDto, style: ConnectorStyleDto) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("connector_create", { from, to, style }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Re-attaches one or both ends of a connector. A null end is left as it is.
+ */
+async connectorSetEnds(id: number, from: ConnectorAnchorDto | null, to: ConnectorAnchorDto | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("connector_set_ends", { id, from, to }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets the routing style, and the label and arrowheads when given.
+ */
+async connectorSetStyle(id: number, style: ConnectorStyleDto, label: string | null, arrowStart: boolean | null, arrowEnd: boolean | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("connector_set_style", { id, style, label, arrowStart, arrowEnd }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async connectorsList() : Promise<Result<ConnectorDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("connectors_list") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Creates a labelled Section around `members`. Returns its id.
+ */
+async sectionCreate(label: string, members: number[]) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("section_create", { label, members }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async sectionSetCollapsed(id: number, collapsed: boolean) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("section_set_collapsed", { id, collapsed }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async sectionsList() : Promise<Result<SectionBoxDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("sections_list") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Turns Wireframe Mode on or off. The document is not changed.
+ */
+async setWireframe(enabled: boolean) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_wireframe", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async getWireframe() : Promise<Result<boolean, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_wireframe") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async commentsList() : Promise<Result<CommentDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("comments_list") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Places a pin at a world point with its first message. Returns the thread id.
+ */
+async commentAdd(x: number, y: number, author: string, text: string) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("comment_add", { x, y, author, text }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async commentReply(id: number, author: string, text: string) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("comment_reply", { id, author, text }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async commentSetStatus(id: number, resolved: boolean) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("comment_set_status", { id, resolved }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async commentDelete(id: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("comment_delete", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The node a pin is anchored to, or null for a canvas pin or an orphaned one.
+ */
+async commentAnchor(id: number) : Promise<Result<number | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("comment_anchor", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Every comment as JSON text.
+ */
+async commentsExportJson() : Promise<Result<string, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("comments_export_json") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Asks where to save the comments and writes them as JSON. Returns the path, or null when the
+ * user cancelled.
+ */
+async commentsExportDialog() : Promise<Result<string | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("comments_export_dialog") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * All token collections with their modes, tokens and resolved values.
+ */
+async tokensList() : Promise<Result<CollectionDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("tokens_list") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async tokenCollectionCreate(name: string) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("token_collection_create", { name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async tokenModeAdd(collection: number, name: string) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("token_mode_add", { collection, name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets a token's value in one mode from DTCG `$value` JSON, or creates the token.
+ */
+async tokenValueSet(collection: number, token: number | null, path: string | null, mode: number, tokenType: string | null, json: string) : Promise<Result<TokenSetDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("token_value_set", { collection, token, path, mode, tokenType, json }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Binds a node property to a token. The binding stays when the token value changes.
+ */
+async tokenBind(node: number, property: string, token: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("token_bind", { node, property, token }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async tokenUnbind(node: number, property: string) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("token_unbind", { node, property }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets the mode a frame or section uses for a collection, or clears it with null.
+ */
+async tokenModeOverrideSet(node: number, mode: ModeRefDto | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("token_mode_override_set", { node, mode }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The bindings and modes of a node.
+ */
+async tokenNodeInfo(node: number) : Promise<Result<NodeTokensDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("token_node_info", { node }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Asks for a DTCG file and imports it as a new collection. null when cancelled.
+ */
+async tokensImportDialog() : Promise<Result<number | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("tokens_import_dialog") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Asks where to save a collection as DTCG JSON, then starts writing it. Returns the job id
+ * (its payload is the path as JSON), or null when cancelled.
+ */
+async tokensExportDialog(collection: number) : Promise<Result<number | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("tokens_export_dialog", { collection }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Asks for a folder and starts writing the platform files of a collection there. Returns the
+ * job id (its payload is the written paths as a JSON array), or null when cancelled.
+ */
+async tokensExportPlatformDialog(collection: number, platform: PlatformDto) : Promise<Result<number | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("tokens_export_platform_dialog", { collection, platform }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Properties, Token paths, CSS, Tailwind, SVG, motion specs and spec pins of a node.
+ */
+async inspectNode(id: number) : Promise<Result<InspectReportDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("inspect_node", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Distance redlines between the selected node and the node under the screen point `(x, y)`,
+ * or that node's parent when `against_parent` is set.
+ */
+async inspectMeasure(selected: number, x: number, y: number, againstParent: boolean) : Promise<Result<InspectMeasureDto | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("inspect_measure", { selected, x, y, againstParent }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Measurement pin between two points. `null` when a coordinate is not finite.
+ */
+async inspectPin(ax: number, ay: number, bx: number, by: number) : Promise<Result<PointPinDto | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("inspect_pin", { ax, ay, bx, by }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Every spec pin of the document, with its world position.
+ */
+async inspectAnnotations() : Promise<Result<AnnotationDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("inspect_annotations") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds a spec pin to a frame or node as one history step. Returns its id.
+ */
+async annotationAdd(anchor: number, kind: AnnotationKindDto, text: string, status: AnnotationStatusDto, offsetX: number, offsetY: number) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("annotation_add", { anchor, kind, text, status, offsetX, offsetY }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Edits a spec pin as one history step.
+ */
+async annotationEdit(edit: AnnotationEditDto) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("annotation_edit", { edit }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Removes a spec pin as one history step.
+ */
+async annotationRemove(id: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("annotation_remove", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Every job of this session, oldest first.
+ */
+async jobsList() : Promise<Result<JobInfoDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("jobs_list") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Asks a job to stop. Returns false when the job is unknown or already finished. A cancelled
+ * job leaves the document unchanged.
+ */
+async jobCancel(id: number) : Promise<Result<boolean, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("job_cancel", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Forgets the jobs that have finished.
+ */
+async jobsClearFinished() : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("jobs_clear_finished") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The flows and frames the start picker offers.
+ */
+async playTargets() : Promise<Result<PlayTargetsDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("play_targets") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async interactionsList() : Promise<Result<InteractionDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("interactions_list") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The smallest visible node under a world point, or only a frame, artboard or page with
+ * `frames_only`. Null over empty canvas. Used to drag from a node to a frame.
+ */
+async interactionNodeAt(x: number, y: number, framesOnly: boolean) : Promise<Result<number | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("interaction_node_at", { x, y, framesOnly }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * A Click that navigates from `source` to the frame `target`. Returns the interaction id.
+ */
+async interactionConnect(source: number, target: number) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("interaction_connect", { source, target }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async interactionAdd(source: number, trigger: TriggerDto, conditions: ConditionDto[], actions: ActionDto[], transition: TransitionDto) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("interaction_add", { source, trigger, conditions, actions, transition }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async interactionEdit(id: number, trigger: TriggerDto, conditions: ConditionDto[], actions: ActionDto[], transition: TransitionDto) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("interaction_edit", { id, trigger, conditions, actions, transition }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async interactionRemove(id: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("interaction_remove", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async variablesList() : Promise<Result<VariableDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("variables_list") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Creates a variable, or with an id updates its name and starting value. Returns its id.
+ */
+async variableSet(id: number | null, name: string, initial: ProtoValueDto) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("variable_set", { id, name, initial }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async flowsList() : Promise<Result<FlowDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("flows_list") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async flowAdd(name: string, start: number | null) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("flow_add", { name, start }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Runs the audit. Issues are numbered for `a11y_apply_fix`.
+ */
+async a11yAudit(options: A11yOptionsDto) : Promise<Result<A11yIssueDto[], BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("a11y_audit", { options }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Applies the one-click fix of an issue of the last audit.
+ */
+async a11yApplyFix(index: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("a11y_apply_fix", { index }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async a11yGet(id: number) : Promise<Result<A11yMetaDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("a11y_get", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async a11ySetAlt(id: number, alt: string | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("a11y_set_alt", { id, alt }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async a11ySetDecorative(id: number, decorative: boolean) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("a11y_set_decorative", { id, decorative }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async a11ySetRole(id: number, role: string | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("a11y_set_role", { id, role }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async a11ySetOrder(id: number, which: OrderTargetDto, value: number | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("a11y_set_order", { id, which, value }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets the colour vision simulation and the order overlay. View options only.
+ */
+async a11ySetView(cvd: CvdModeDto | null, orderOverlay: OrderKindDto | null) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("a11y_set_view", { cvd, orderOverlay }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async viewFxGet() : Promise<Result<ViewFxDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("view_fx_get") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The viewport with the view effects applied, or null when none is on. The canvas and the
+ * document are not changed.
+ */
+async viewEffectsFrame() : Promise<Result<ViewFrameDto | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("view_effects_frame") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async colourSettingsGet() : Promise<Result<ColourSettingsDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("colour_settings_get") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Replaces the working space, proof profile, intent and black point compensation.
+ */
+async colourSettingsSet(settings: ColourSettingsDto) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("colour_settings_set", { settings }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Names of the built-in proof profiles.
+ */
+async colourBuiltinProfiles() : Promise<string[]> {
+    return await TAURI_INVOKE("colour_builtin_profiles");
+},
+/**
+ * Asks for an ICC profile file and checks that it can be read. Null when the dialog is
+ * cancelled. The caller then stores the path in the colour settings.
+ */
+async colourChooseProfile() : Promise<Result<ProfileInfoDto | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("colour_choose_profile") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Turns the soft proof and the gamut warning on or off. View options only.
+ */
+async colourSetView(softProof: boolean, gamutWarning: boolean) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("colour_set_view", { softProof, gamutWarning }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Starts Play Mode on a snapshot of the open document and opens the play window. The document
+ * is not changed.
+ */
+async playStart(start: PlayStartDto, options: PlayOptionsDto) : Promise<Result<PlayStateDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("play_start", { start, options }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets bezel, scaling and canvas size, and returns a freshly drawn frame.
+ */
+async playView(options: PlayOptionsDto) : Promise<Result<PlayUpdateDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("play_view", { options }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Delivers one input at the player's clock `now_ms` and returns the new state, with a frame
+ * when the picture changed.
+ */
+async playEvent(event: PlayEventDto, nowMs: number) : Promise<Result<PlayUpdateDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("play_event", { event, nowMs }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Advances the player's clock to `now_ms` (milliseconds since the window opened). Returns a
+ * frame only when something moved.
+ */
+async playTick(nowMs: number) : Promise<Result<PlayUpdateDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("play_tick", { nowMs }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Ends Play Mode and closes the play window. Safe to call when it is not running.
+ */
+async playStop() : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("play_stop") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Play Mode settings of a node: scrolling, sticky and fixed placement.
+ */
+async playBehaviorGet(id: number) : Promise<Result<PlayBehaviorDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("play_behavior_get", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets how a node scrolls or sticks while playing, as one history step.
+ */
+async playBehaviorSet(id: number, behavior: PlayBehaviorDto) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("play_behavior_set", { id, behavior }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 }
 }
 
@@ -195,11 +3036,15 @@ async renderFrame() : Promise<Result<null, BridgeError>> {
 
 export const events = __makeEvents__<{
 dirtyChanged: DirtyChanged,
+historyChanged: HistoryChanged,
+jobProgress: JobProgress,
 layersChanged: LayersChanged,
 notification: Notification,
 selectionChanged: SelectionChanged
 }>({
 dirtyChanged: "dirty-changed",
+historyChanged: "history-changed",
+jobProgress: "job-progress",
 layersChanged: "layers-changed",
 notification: "notification",
 selectionChanged: "selection-changed"
@@ -211,14 +3056,356 @@ selectionChanged: "selection-changed"
 
 /** user-defined types **/
 
+export type A11yIssueDto = { 
+/**
+ * Position in the last audit. `a11y_apply_fix` takes it.
+ */
+index: number; rule: string; severity: A11ySeverityDto; node: number | null; message: string; suggestion: string | null; 
+/**
+ * Whether the suggestion has a one-click fix.
+ */
+fixable: boolean }
+export type A11yMetaDto = { alt: string | null; decorative: boolean; role: string | null; reading_order: number | null; focus_order: number | null }
+/**
+ * Audit settings of the panel.
+ */
+export type A11yOptionsDto = { level: ContrastLevelDto; 
+/**
+ * Also flag targets below 44x44 CSS px.
+ */
+target_enhanced: boolean; 
+/**
+ * Also flag targets below 48x48 dp (the mobile guideline).
+ */
+target_mobile: boolean; 
+/**
+ * Run the text-scale stress test.
+ */
+text_scale_test: boolean }
+export type A11ySeverityDto = "Info" | "Warning" | "Error"
+export type AbsolutePinDto = { left: number | null; right: number | null; top: number | null; bottom: number | null }
+export type ActionDto = { NavigateTo: { target: number } } | { OpenOverlay: { target: number; position: OverlayPositionDto } } | "CloseOverlay" | { SwapOverlay: { target: number } } | { ChangeVariant: { target: number; selection: VariantPairDto[] } } | { ScrollToAnchor: { target: number } } | "Back" | { OpenUrl: { url: string } } | { SetVariable: { variable: number; value: ProtoValueDto } }
+/**
+ * Adjustment parameters as the UI sees them.
+ */
+export type AdjustmentDto = { type: "BrightnessContrast"; brightness: number; contrast: number } | { type: "Curves"; rgb: ([number, number])[]; red: ([number, number])[]; green: ([number, number])[]; blue: ([number, number])[] } | { type: "Levels"; black: number; white: number; gamma: number; out_black: number; out_white: number } | { type: "HueSaturation"; hue: number; saturation: number; lightness: number } | { type: "SelectiveColor"; ranges: SelectiveRangeDto[] } | { type: "Exposure"; exposure: number; offset: number; gamma: number } | 
+/**
+ * Six weights: reds, yellows, greens, cyans, blues, magentas.
+ */
+{ type: "BlackAndWhite"; weights: number[] } | 
+/**
+ * Read only: the table comes from a `.cube` import.
+ */
+{ type: "ColorLookup"; title: string | null; size: number } | { type: "GradientMap"; stops: GradientStopDto[] } | { type: "Invert" }
+export type AlphaChannelDto = { id: number; name: string }
+export type AnimationFormatDto = "Css" | "Json"
+/**
+ * A spec pin with its world position.
+ */
+export type AnnotationDto = { id: number; anchor: number; kind: AnnotationKindDto; text: string; status: AnnotationStatusDto; x: number; y: number }
+/**
+ * Changes to an annotation. A field left `null` stays as it is.
+ */
+export type AnnotationEditDto = { id: number; kind: AnnotationKindDto | null; text: string | null; status: AnnotationStatusDto | null; offset_x: number | null; offset_y: number | null }
+export type AnnotationKindDto = "Note" | "EmptyState" | "ErrorState" | "AcceptanceCriteria"
+export type AnnotationStatusDto = "Open" | "InProgress" | "Done"
+/**
+ * The paint items a node is drawn with, bottom first. A node that only has the legacy fill
+ * and stroke reports them as items. `styled` is false for nodes that cannot have paint.
+ */
+export type AppearanceDto = { styled: boolean; items: AppearanceItemDto[] }
+/**
+ * One fill or stroke of the stack, bottom first.
+ */
+export type AppearanceItemDto = { kind: "Fill"; fill: FillDto } | { kind: "Stroke"; stroke: StrokeItemDto }
+export type ArrowheadDto = "None" | "Triangle" | "Diamond" | "Circle"
+export type AutoLayoutDto = { direction: LayoutDirectionDto; gap: number; padding_top: number; padding_right: number; padding_bottom: number; padding_left: number; wrap: boolean; row_gap: number | null; column_gap: number | null; main_align: LayoutAlignDto; cross_align: LayoutAlignDto; space_between: boolean; columns: TrackDto[]; rows: TrackDto[] }
+/**
+ * Everything the auto-layout inspector shows for one node.
+ */
+export type AutoLayoutInfoDto = { id: number; is_frame: boolean; 
+/**
+ * The frame's own auto-layout, if it has one.
+ */
+layout: AutoLayoutDto | null; 
+/**
+ * The solved layout could not satisfy the constraints and used minimum sizes (Req 41.8).
+ */
+overflow: boolean; 
+/**
+ * The parent is a frame with auto-layout, so the child settings apply.
+ */
+parent_auto: boolean; parent_grid: boolean; child: ChildLayoutDto }
 export type AxisDto = "Horizontal" | "Vertical"
+/**
+ * Sizing of one axis. `fixed` is used when the mode is Fixed.
+ */
+export type AxisSizingDto = { mode: SizingModeDto; fixed: number; min: number; max: number | null }
+export type BaselineDto = { offset: number; spacing: number }
+export type BezelDto = "None" | "Phone" | "Tablet" | "Desktop"
+/**
+ * A bitmap as straight-alpha RGBA8 rows.
+ */
+export type BitmapDto = { width: number; height: number; rgba: number[] }
+export type BlendInfoDto = { sources: number[]; steps: number; spacing: BlendSpacingDto }
+/**
+ * Layer blend mode (Req 23.1).
+ */
+export type BlendModeDto = "Normal" | "Multiply" | "Screen" | "Overlay" | "Darken" | "Lighten" | "ColorDodge" | "ColorBurn" | "HardLight" | "SoftLight" | "Difference" | "Exclusion" | "Hue" | "Saturation" | "Color" | "Luminosity" | "LinearBurn"
+export type BlendSpacingDto = "Even" | "EaseIn" | "EaseOut" | "EaseInOut"
+/**
+ * One entry of a swatch book.
+ */
+export type BookSwatchDto = { name: string; spot: boolean; 
+/**
+ * Screen colour derived from the stored Lab value.
+ */
+color: RgbaDto; 
+/**
+ * `[l, a, b]`, D50.
+ */
+lab: number[]; 
+/**
+ * `[c, m, y, k]`, each `0..=1`. The fallback of a spot swatch.
+ */
+cmyk: number[] }
+export type BooleanOpDto = "Union" | "Subtract" | "Intersect" | "Exclude" | "Divide"
+export type BorderDto = { color: RgbaDto; width: number }
+export type BrandResultDto = { pages: number[]; skipped: SkippedSectionDto[] }
+export type BreakpointDto = { name: string; width: number }
 export type BridgeError = { code: ErrorCode; message: string }
+export type BrushColorDto = { r: number; g: number; b: number }
+/**
+ * A pointer event in screen pixels. `pressure` is `null` for a device without pressure.
+ */
+export type BrushEventDto = { phase: BrushPhaseDto; x: number; y: number; pressure: number | null }
+export type BrushKindDto = "Brush" | "Eraser" | "Dodge" | "Burn" | "Sponge" | "Smudge"
+export type BrushPhaseDto = "Down" | "Move" | "Up"
+/**
+ * What a finished stroke changed.
+ */
+export type BrushResultDto = { node: number; 
+/**
+ * Tiles of the layer that changed. Always 0 for a mask.
+ */
+tiles_changed: number }
+export type BrushSettingsDto = { kind: BrushKindDto; tip: BrushTipDto; 
+/**
+ * Diameter in world units.
+ */
+size: number; 
+/**
+ * `0..=1`.
+ */
+hardness: number; 
+/**
+ * `0..=1`.
+ */
+opacity: number; 
+/**
+ * `0..=1`.
+ */
+flow: number; 
+/**
+ * Distance between stamps as a fraction of the size.
+ */
+spacing: number; 
+/**
+ * Random offset of each stamp as a fraction of the size.
+ */
+scatter: number; 
+/**
+ * Base tip angle in degrees.
+ */
+angle: number; 
+/**
+ * Random angle per stamp, `0..=180` degrees.
+ */
+angle_jitter: number; color: BrushColorDto; 
+/**
+ * Sponge: saturate when true, desaturate when false.
+ */
+saturate: boolean; pressure_size: boolean; pressure_opacity: boolean; pressure_flow: boolean; 
+/**
+ * Factor at zero pressure for the properties that follow pressure, `0..=1`.
+ */
+pressure_min: number; 
+/**
+ * Response curve exponent: 1 is linear, above 1 needs more pressure.
+ */
+pressure_gamma: number }
+export type BrushTipDto = "Round" | "Hard" | "Soft" | 
+/**
+ * The tip loaded with `brush_import_tip`.
+ */
+"Custom"
+export type BrushTipInfoDto = { width: number; height: number }
 export type CapDto = "Butt" | "Round" | "Square"
+export type CellStyleDto = { fill: RgbaDto | null; text_color: RgbaDto; align: TextAlignDto }
+export type ChannelKindDto = "Red" | "Green" | "Blue" | "Cyan" | "Magenta" | "Yellow" | "Black"
+export type ChannelsDto = { color: ColorChannelDto[]; alpha: AlphaChannelDto[] }
+/**
+ * Character properties. `None` leaves a property as it is.
+ */
+export type CharPatchDto = { family: string | null; size: number | null; tracking: number | null; baseline_shift: number | null; fill: RgbaDto | null; language: string | null; features: FeatureDto[] | null; axes: FontAxisDto[] | null }
+export type ChildLayoutDto = { width: AxisSizingDto; height: AxisSizingDto; absolute: AbsolutePinDto | null; z_index: number; cell: GridCellDto; pin: PinModesDto | null }
+export type CodeKindDto = "Qr" | "Code128" | "Ean13" | "UpcA"
+export type CodeSpecDto = { kind: CodeKindDto; text: string; 
+/**
+ * QR error correction level.
+ */
+ecc: EccLevelDto; module_size: number; 
+/**
+ * Bar height in modules, for barcodes.
+ */
+bar_height: number; quiet_zone: boolean }
+export type CollectionDto = { id: number; name: string; modes: ModeDto[]; tokens: TokenDto[]; groups: TokenGroupDto[] }
+export type ColorChannelDto = { kind: ChannelKindDto; name: string; 
+/**
+ * Whether the viewport shows it. CMYK channels are view-only and always shown.
+ */
+visible: boolean }
+export type ColorRangeDto = "Reds" | "Yellows" | "Greens" | "Cyans" | "Blues" | "Magentas"
+export type ColourSettingsDto = { 
+/**
+ * `sRGB`, `Display P3` or `CMYK`.
+ */
+working_space: string; 
+/**
+ * None, a built-in name, or the path of an ICC file.
+ */
+proof_profile: string | null; intent: IntentDto; black_point_compensation: boolean }
+export type CommentDto = { id: number; 
+/**
+ * The node the pin is anchored to. Null for a canvas pin and for an orphaned one.
+ */
+anchor: number | null; 
+/**
+ * World position of the pin.
+ */
+x: number; y: number; resolved: boolean; 
+/**
+ * The anchor node was deleted. The pin stays at its last position.
+ */
+orphaned: boolean; messages: CommentMessageDto[]; 
+/**
+ * Every distinct tag across the thread.
+ */
+mentions: string[] }
+export type CommentMessageDto = { author: string; text: string; 
+/**
+ * Seconds since the Unix epoch.
+ */
+timestamp: number; 
+/**
+ * `@` tags in the text, without the `@`.
+ */
+mentions: string[] }
+export type CompareDto = "Eq" | "Ne" | "Lt" | "Gt" | "Le" | "Ge"
+/**
+ * The editable definition of a main Component.
+ */
+export type ComponentDefDto = { axes: VariantAxisDto[]; variants: VariantCellDto[]; props: PropDefDto[]; slots: string[] }
+/**
+ * Visual diff of a main Component against the state when the baseline was taken (Req 43.7).
+ */
+export type ComponentDiffDto = { has_baseline: boolean; entries: DiffEntryDto[] }
+export type ComponentDto = { id: number; name: string; def: ComponentDefDto; 
+/**
+ * Combinations of axis values that have no variant yet.
+ */
+gaps: SelEntryDto[][]; instances: number }
+export type ComponentInstanceDto = { id: number; component: number; component_name: string; variant: SelEntryDto[]; 
+/**
+ * The component's definition, so the panel can offer its axes, properties and slots.
+ */
+def: ComponentDefDto; 
+/**
+ * Property values set on this instance. Others use the component default.
+ */
+props: PropValueDto[]; overrides: OverrideDto[]; fills: SlotFillDto[]; 
+/**
+ * The nodes inside the resolved instance an override can target.
+ */
+nodes: ResolvedPathDto[]; 
+/**
+ * Why the instance does not resolve, if it does not.
+ */
+error: string | null }
+/**
+ * `variable op value`.
+ */
+export type ConditionDto = { variable: number; op: CompareDto; value: ProtoValueDto }
+/**
+ * One end of a connector. `site` is 0 top, 1 right, 2 bottom, 3 left.
+ */
+export type ConnectorAnchorDto = { Point: { x: number; y: number } } | { Node: { node: number; site: number } } | { Port: { node: number; name: string } }
+export type ConnectorDto = { id: number; name: string; from: ConnectorAnchorDto; to: ConnectorAnchorDto; style: ConnectorStyleDto; label: string; arrow_start: boolean; arrow_end: boolean; 
+/**
+ * Whether both ends currently resolve. An unresolved connector is not drawn.
+ */
+resolved: boolean; 
+/**
+ * World position of the label, when resolved.
+ */
+label_at: [number, number] | null }
+export type ConnectorStyleDto = "Straight" | "Elbow" | "Curved"
+export type ContainerFilterDto = { name: string; enabled: boolean }
+/**
+ * Where a container's content comes from.
+ */
+export type ContentSourceDto = 
+/**
+ * Copy the file into the document.
+ */
+{ Embedded: string } | 
+/**
+ * Keep a path to the file.
+ */
+{ Linked: string } | 
+/**
+ * Show another node of this document, live.
+ */
+{ SubDocument: number }
+export type ContentStateDto = "Empty" | "Ready" | 
+/**
+ * The linked file is missing (Req 26.5).
+ */
+"Placeholder"
+export type ContrastLevelDto = "Aa" | "Aaa"
+/**
+ * Contrast of one locked pair before and after the move.
+ */
+export type ContrastReadingDto = { 
+/**
+ * Palette indices of the colour the lock may adjust and the colour it holds.
+ */
+fg: number; bg: number; before: number; after: number }
+/**
+ * Live corner widget state (Req 5.4): the last created rectangle in screen pixels and its
+ * effective corner radii (top-left, top-right, bottom-right, bottom-left) in screen pixels.
+ */
+export type CornerWidgetDto = { visible: boolean; x0: number; y0: number; x1: number; y1: number; radii: [number, number, number, number] }
+export type CvdModeDto = "Protanopia" | "Deuteranopia" | "Tritanopia" | "Achromatopsia"
+/**
+ * What to do with instances when their symbol is deleted (Req 14.5).
+ */
+export type DeletePolicyDto = "Detach" | "DeleteInstances"
+export type DielineDto = { id: number; name: string; tag: DielineTagDto; label: string; children: number }
+export type DielineTagDto = "Cut" | "Crease" | "Perforation" | "Fold" | "Foil" | "Emboss" | "SpotUv"
+export type DiffEntryDto = { path: string; 
+/**
+ * `changed`, `added` or `removed`.
+ */
+change: string }
+export type DirectionDto = "Left" | "Right" | "Up" | "Down"
 export type DirtyChanged = { dirty: boolean }
 /**
  * Summary of the open document, returned by new, open and restore.
  */
 export type DocumentInfoDto = { name: string; path: string | null; dirty: boolean; can_undo: boolean; can_redo: boolean }
+export type EasingDto = "Linear" | "Ease" | "EaseIn" | "EaseOut" | "EaseInOut" | { CubicBezier: { x1: number; y1: number; x2: number; y2: number } } | { Spring: { mass: number; stiffness: number; damping: number } }
+export type EccLevelDto = "L" | "M" | "Q" | "H"
 export type ErrorCode = 
 /**
  * The request was malformed or refers to something that does not exist.
@@ -244,49 +3431,902 @@ export type ErrorCode =
  * A bug or poisoned state inside the app.
  */
 "Internal"
+export type FeatureDto = { tag: string; value: number }
 export type FillDto = { color: RgbaDto; even_odd: boolean }
+/**
+ * One Smart Filter's parameters.
+ */
+export type FilterDto = { type: "Gaussian"; radius: number } | { type: "Motion"; angle_deg: number; distance: number } | { type: "Radial"; kind: RadialKindDto; amount: number; cx: number; cy: number } | { type: "UnsharpMask"; amount: number; radius: number; threshold: number } | { type: "SmartSharpen"; amount: number; radius: number; reduce_noise: number } | { type: "HighPass"; radius: number } | { type: "FilmGrain"; amount: number; size: number; seed: number } | { type: "FrequencySeparation"; radius: number; part: FrequencyPartDto }
+/**
+ * An entry of a Smart Container's filter stack. `spec` is `null` for a filter that has a name
+ * only.
+ */
+export type FilterEntryDto = { name: string; enabled: boolean; spec: FilterDto | null }
+export type FlowDto = { id: number; name: string; start: number | null }
+export type FontAxisDto = { tag: string; value: number }
+export type FrameSizeDto = { width: number; height: number }
+export type FrequencyPartDto = "Low" | "High"
+export type GlyphDto = { glyph_id: number; name: string; codepoint: number | null; 
+/**
+ * The character for `codepoint`, ready to insert.
+ */
+text: string | null }
+export type GlyphPageDto = { family: string; 
+/**
+ * The family is not installed and the bundled font was used.
+ */
+substituted: boolean; 
+/**
+ * Glyphs of the font that match the filter.
+ */
+total: number; glyphs: GlyphDto[] }
+export type GradientStopDto = { pos: number; 
+/**
+ * Straight RGBA, four values in `0..=1`.
+ */
+color: number[] }
+/**
+ * A grep style: text matching `pattern` gets the character style `style`.
+ */
+export type GrepDto = { pattern: string; style: number }
+/**
+ * Zero-based grid cell of a child.
+ */
+export type GridCellDto = { row: number; column: number; row_span: number; column_span: number }
+export type GridConfigDto = { kind: GridKindDto; center_x: number; center_y: number; cell: number; visible: boolean; active: GridPlaneDto }
+/**
+ * Margins, columns and rows of a page.
+ */
+export type GridDto = { top: number; bottom: number; inside: number; outside: number; columns: number; gutter: number; rows: number; row_gutter: number }
+export type GridKindDto = "OnePoint" | "TwoPoint" | "ThreePoint" | "Isometric"
+export type GridLineDto = { plane: GridPlaneDto; x0: number; y0: number; x1: number; y1: number }
+/**
+ * What the viewport draws for the grid. `lines` is empty while the grid is hidden.
+ */
+export type GridOverlayDto = { exists: boolean; visible: boolean; active: GridPlaneDto; lines: GridLineDto[]; vanishing_points: PointDto[] }
+export type GridPlaneDto = "Floor" | "Left" | "Right"
+/**
+ * A ruler guide. A `Vertical` guide is the line `x = position`.
+ */
+export type GuideDto = { axis: AxisDto; position: number }
+export type HarmonyDto = "Complementary" | "SplitComplementary" | "Analogous" | "Triadic" | "Tetradic"
+/**
+ * Where a harmony move shifts every colour of the palette.
+ */
+export type HarmonyMoveDto = { 
+/**
+ * Hue rotation in degrees.
+ */
+hue_delta: number; 
+/**
+ * Multiplier on chroma.
+ */
+chroma_scale: number; 
+/**
+ * Added to OKLCH lightness, `-1..=1`.
+ */
+lightness_delta: number }
+/**
+ * Undo or Redo became available or unavailable (Req 4.4).
+ */
+export type HistoryChanged = { can_undo: boolean; can_redo: boolean }
+/**
+ * What Undo and Redo report: whether a step ran, and what is still available (Req 4.4).
+ */
+export type HistoryStateDto = { changed: boolean; can_undo: boolean; can_redo: boolean }
+export type InkPlaneDto = { name: string; spot: boolean; 
+/**
+ * PNG data URL, white where the ink is absent.
+ */
+image: string; max_percent: number }
+export type InpaintStatusDto = { available: boolean; provider: string | null; providers: string[]; 
+/**
+ * How to configure a provider. Shown when `available` is false.
+ */
+hint: string }
 /**
  * Pointer positions are in screen pixels; the bridge converts them with the current viewport.
  */
 export type InputEventDto = { kind: "Down"; x: number; y: number; mods: ModifiersDto } | { kind: "Move"; x: number; y: number; mods: ModifiersDto } | { kind: "Up"; x: number; y: number; mods: ModifiersDto } | { kind: "DoubleClick"; x: number; y: number; mods: ModifiersDto } | { kind: "Key"; key: KeyDto; mods: ModifiersDto }
+/**
+ * Redlines between the selected node and the hovered node (or its parent).
+ */
+export type InspectMeasureDto = { selected: InspectRectDto; target: number; target_rect: InspectRectDto; redlines: RedlineDto[] }
+/**
+ * A property as Inspect lists it. `label` is the Token path when the property is bound.
+ */
+export type InspectPropertyDto = { property: string; raw: string; token: string | null; label: string }
+/**
+ * A box in world units.
+ */
+export type InspectRectDto = { x: number; y: number; width: number; height: number }
+/**
+ * Everything Inspect shows for one node.
+ */
+export type InspectReportDto = { node: number; name: string; rect: InspectRectDto; properties: InspectPropertyDto[]; tokens: InspectTokenDto[]; css: string; 
+/**
+ * Flexbox or Grid rules for the children of an auto-layout frame.
+ */
+layout_css: string | null; tailwind: string; svg: string | null; svg_error: string | null; motion: MotionDto[]; annotations: AnnotationDto[]; token_errors: string[] }
+export type InspectTokenDto = { property: string; token_path: string; collection: string; mode: string | null; value: string | null; error: string | null }
+/**
+ * The overrides of one instance.
+ */
+export type InstanceDto = { symbol: number; tint: RgbaDto | null; 
+/**
+ * Six affine coefficients `[a, b, c, d, e, f]` of the transform override, if any.
+ */
+transform: number[] | null }
+export type IntentDto = "Perceptual" | "RelativeColorimetric" | "Saturation" | "AbsoluteColorimetric"
+export type InteractionDto = { id: number; source: number; source_name: string; trigger: TriggerDto; conditions: ConditionDto[]; 
+/**
+ * Stored conditions the editor cannot show. They are kept when the interaction is edited.
+ */
+other_conditions: number; actions: ActionDto[]; 
+/**
+ * Actions the editor cannot show (a variable set from an expression). Also kept on edit.
+ */
+other_actions: number; transition: TransitionDto }
+/**
+ * An offset and visibility override of one Parent Page item on one page.
+ */
+export type ItemOverrideDto = { dx: number; dy: number; hidden: boolean }
+/**
+ * One job as the jobs tray shows it.
+ */
+export type JobInfoDto = { id: number; label: string; state: JobStateDto; 
+/**
+ * 0 to 1.
+ */
+fraction: number; message: string; 
+/**
+ * Why a `Failed` job failed.
+ */
+error: string | null; 
+/**
+ * JSON result of a `Done` job. Empty for jobs that return nothing.
+ */
+payload: string | null }
+/**
+ * A background job started, made progress or finished (Req 58.4, 58.5). A `Done` job carries
+ * its result in `payload`.
+ */
+export type JobProgress = { job: JobInfoDto }
+export type JobStateDto = "Queued" | "Running" | "Done" | "Failed" | "Cancelled"
 export type JoinDto = "Miter" | "Round" | "Bevel"
 export type KeyDto = { kind: "Escape" } | { kind: "Enter" } | { kind: "Delete" } | 
 /**
  * A printable key. Only the first character is used.
  */
 { kind: "Char"; value: string }
-export type LayerRowDto = { id: number; depth: number; name: string; visible: boolean; locked: boolean }
+/**
+ * Kind of a layers panel row.
+ */
+export type LayerKindDto = "Raster" | "Adjustment" | "SmartContainer" | "Group" | "Vector" | "Other"
+export type LayerRowDto = { id: number; depth: number; name: string; visible: boolean; locked: boolean; kind: LayerKindDto; 
+/**
+ * For a Section: whether it is collapsed. Null for other rows.
+ */
+collapsed: boolean | null }
 /**
  * The layer list changed; the UI should call `get_layers`.
  */
 export type LayersChanged = null
+export type LayoutAlignDto = "Start" | "Center" | "End"
+export type LayoutDirectionDto = "Horizontal" | "Vertical" | "Grid"
+export type LiquifyModeDto = "Push" | "Twirl" | "Pinch" | "Bloat" | "Reconstruct"
+/**
+ * The mask of one node.
+ */
+export type MaskInfoDto = { node: number; kind: MaskKindDto; 
+/**
+ * The clipping path of a vector mask.
+ */
+clip: number | null; inverted: boolean }
+export type MaskKindDto = "Raster" | "Vector"
+/**
+ * One brush stroke on a raster mask: 255 reveals, 0 hides.
+ */
+export type MaskStrokeDto = { points: PointDto[]; radius: number; hardness: number; value: number; opacity: number }
+export type MeasurementDto = { from_x: number; from_y: number; to_x: number; to_y: number; distance: number }
+export type MergeIssueDto = { 
+/**
+ * Zero-based record index.
+ */
+record: number; field: string }
+export type MergeReportDto = { records: number; created: number[]; 
+/**
+ * Placeholders that had no value in a record. They became empty text.
+ */
+issues: MergeIssueDto[] }
+export type ModeDto = { id: number; name: string }
+export type ModeRefDto = { collection: number; mode: number }
 export type ModifiersDto = { shift: boolean; alt: boolean; ctrl: boolean }
+export type MotionDto = { interaction: number; trigger: string; transition: string; duration_ms: number; easing: string; cubic_bezier: string | null; spring: SpringDto | null; timing_function: string; transition_css: string | null; keyframes: string | null; animation_css: string | null }
 /**
  * One property edit for `set_node_property`. `None` removes a fill or stroke.
  */
-export type NodePropertyDto = { kind: "Visible"; value: boolean } | { kind: "Locked"; value: boolean } | { kind: "Fill"; value: FillDto | null } | { kind: "Stroke"; value: StrokeDto | null }
+export type NodePropertyDto = { kind: "Visible"; value: boolean } | { kind: "Locked"; value: boolean } | { kind: "Fill"; value: FillDto | null } | { kind: "Stroke"; value: StrokeDto | null } | { kind: "Opacity"; value: number } | { kind: "FillOpacity"; value: number } | { kind: "Blend"; value: BlendModeDto }
+/**
+ * Current fill and stroke of a node (Req 4.5). `styled` is false for nodes that cannot have
+ * a fill or stroke, such as Artboards and groups.
+ */
+export type NodeStyleDto = { styled: boolean; fill: FillDto | null; stroke: StrokeDto | null; 
+/**
+ * Layer opacity,  ..=1.
+ */
+opacity: number; 
+/**
+ * Fill opacity,  ..=1, separate from the layer opacity.
+ */
+fill_opacity: number; blend: BlendModeDto }
+/**
+ * The token state of a node: its bindings, the mode it sets and the mode it inherits.
+ */
+export type NodeTokensDto = { bindings: TokenBindingDto[]; mode_override: ModeRefDto | null; 
+/**
+ * The mode in effect per collection, own or inherited.
+ */
+effective: ModeRefDto[]; 
+/**
+ * Property paths a token can be bound to.
+ */
+properties: string[] }
+export type NoteDto = { anchor: number; endnote: boolean; text: string }
 /**
  * A message for the user, such as a toast.
  */
 export type Notification = { level: NotificationLevel; message: string }
 export type NotificationLevel = "Info" | "Warning" | "Error"
 /**
+ * Offset Path preview: SVG path data in world coordinates and its bounds.
+ */
+export type OffsetPreviewDto = { d: string; x0: number; y0: number; x1: number; y1: number }
+export type OrderKindDto = "Reading" | "Focus"
+/**
+ * Which explicit order an edit changes.
+ */
+export type OrderTargetDto = "Reading" | "Focus"
+export type OverflowDto = "Visible" | "ScrollY" | "ScrollX" | "ScrollBoth"
+export type OverlayPositionDto = "Center" | "Top" | "Bottom" | "Left" | "Right" | "TopLeft" | "TopRight" | "BottomLeft" | "BottomRight" | { Manual: { x: number; y: number } }
+export type OverrideDto = { path: string; property: string; value: string }
+export type PackageReportDto = { destination: string; zip: boolean; linked_copied: string[]; linked_missing: string[]; fonts_included: string[]; 
+/**
+ * `family: reason` for fonts whose licence forbids embedding.
+ */
+fonts_skipped: string[]; fonts_missing: string[]; 
+/**
+ * Design token files (DTCG JSON) added to the package, as archive paths.
+ */
+tokens_included: string[]; report_text: string }
+export type PageDto = { id: number; number: number; label: string; spread: number | null; parent: number | null; parent_name: string | null; width: number; height: number; left: boolean; marker: string; grid: GridDto; 
+/**
+ * The page sets its own grid instead of inheriting it.
+ */
+own_grid: boolean; section: SectionDto | null; items: PageItemDto[] }
+export type PageItemDto = { source: number; name: string; from_parent: boolean; visible: boolean }
+export type PagesDto = { pages: PageDto[]; spreads: SpreadDto[]; parents: ParentPageDto[]; baseline: BaselineDto | null }
+export type ParentPageDto = { id: number; name: string; width: number; height: number; grid: GridDto; items: PageItemDto[]; 
+/**
+ * Pages that use this Parent Page.
+ */
+used_by: number }
+/**
+ * A pattern fill of a node.
+ */
+export type PatternInfoDto = { name: string; layout: PatternLayoutDto; tile_w: number; tile_h: number; color: RgbaDto }
+export type PatternLayoutDto = "Grid" | "BrickByRow" | "BrickByColumn" | "Hex"
+/**
+ * SVG path data of the repeated tile, in tile coordinates.
+ */
+export type PatternPreviewDto = { d: string }
+/**
+ * A pattern built from the artwork of `sources`. The tile starts at the top left of the
+ * sources' bounds. A tile size of `0` uses the size of those bounds.
+ */
+export type PatternRequestDto = { name: string; sources: number[]; layout: PatternLayoutDto; tile_w: number; tile_h: number; 
+/**
+ * Tile colour. `None` uses the fill colour of the first source.
+ */
+color: RgbaDto | null }
+export type PdfExportOptionsDto = { profile: PdfProfileDto; 
+/**
+ * Tagged PDF targeting PDF/UA-1 or PDF/UA-2; null for an untagged file.
+ */
+ua: PdfUaDto | null; title: string; 
+/**
+ * BCP 47 language tag, for example `en-US`.
+ */
+language: string; 
+/**
+ * Bleed on every side, in document units.
+ */
+bleed: number; 
+/**
+ * Crop, bleed, trim and registration marks in the slug.
+ */
+marks: boolean; 
+/**
+ * Write Dielines as spot-colour layers; when false they are left out.
+ */
+include_dielines: boolean }
+/**
+ * Result of an export. When `violations` is not empty nothing was written and `report` is null.
+ */
+export type PdfExportOutcomeDto = { report: PdfReportDto | null; violations: PdfViolationDto[] }
+export type PdfProfileDto = "Standard" | "X1a" | "X4"
+export type PdfReportDto = { path: string; pages: number; bytes: number; fonts_embedded: string[]; fonts_outlined: string[]; spot_inks: string[]; dieline_layers: string[]; warnings: string[] }
+export type PdfUaDto = "Ua1" | "Ua2"
+export type PdfViolationDto = { 
+/**
+ * Stable rule id such as `X1A-TRANSPARENCY`.
+ */
+rule: string; node: number | null; message: string }
+/**
+ * Quick Pen hover feedback in world coordinates (Req 1.4): the segment under the cursor
+ * (cubic control points `p0..p3` as x/y pairs), the point where a click inserts an anchor, and
+ * the selected anchor.
+ */
+export type PenOverlayDto = { segment: [number, number, number, number, number, number, number, number] | null; insert_x: number; insert_y: number; anchor: [number, number] | null }
+export type PinDto = { from: PointDto; to: PointDto }
+export type PinModeDto = "Start" | "End" | "Center" | "Stretch" | "Scale"
+export type PinModesDto = { horizontal: PinModeDto; vertical: PinModeDto }
+export type PixelSizeDto = { width: number; height: number }
+export type PlatformDto = "Css" | "Tailwind" | "SwiftUi" | "Compose" | "AndroidXml"
+/**
+ * How a node scrolls or sticks while playing.
+ */
+export type PlayBehaviorDto = { overflow: OverflowDto; position: PositionDto; inset: AbsolutePinDto | null }
+/**
+ * Input from the play window. Positions are pixels of the play canvas.
+ */
+export type PlayEventDto = { PointerDown: { x: number; y: number } } | { PointerUp: { x: number; y: number } } | { PointerMove: { x: number; y: number } } | "PointerLeave" | { Wheel: { x: number; y: number; dx: number; dy: number } } | { Key: { key: string } } | { Gamepad: { button: string } }
+export type PlayFlowDto = { id: number; name: string; 
+/**
+ * Starting frame, `null` when the flow has none yet (it cannot be played).
+ */
+start: number | null; start_name: string | null }
+/**
+ * One drawn frame as straight RGBA8 rows, base64 encoded.
+ */
+export type PlayFrameDto = { width: number; height: number; rgba: string }
+export type PlayFrameInfoDto = { id: number; name: string; depth: number }
+/**
+ * How the play window shows the prototype.
+ */
+export type PlayOptionsDto = { bezel: BezelDto; scale: ScaleModeDto; 
+/**
+ * Size of the play canvas in pixels. Clamped to what a frame image may be.
+ */
+width: number; height: number }
+/**
+ * Where Play Mode starts.
+ */
+export type PlayStartDto = 
+/**
+ * The starting frame of a flow.
+ */
+{ Flow: { id: number } } | 
+/**
+ * A frame, whether or not a flow starts there.
+ */
+{ Frame: { id: number } }
+/**
+ * The runtime state the play window shows next to the prototype.
+ */
+export type PlayStateDto = { current_frame: number; current_name: string; overlays: number; can_go_back: boolean; transitioning: boolean; variables: PlayVariableDto[] }
+/**
+ * What the start picker offers.
+ */
+export type PlayTargetsDto = { flows: PlayFlowDto[]; frames: PlayFrameInfoDto[] }
+/**
+ * The answer to every play command. `frame` is present only when the image changed.
+ */
+export type PlayUpdateDto = { frame: PlayFrameDto | null; state: PlayStateDto; 
+/**
+ * Things the player cannot do itself or that failed: links to open and skipped actions.
+ */
+messages: string[] }
+export type PlayVariableDto = { name: string; value: string }
+export type PointDto = { x: number; y: number }
+/**
+ * Distance between two points.
+ */
+export type PointPinDto = { ax: number; ay: number; bx: number; by: number; dx: number; dy: number; distance: number; angle_deg: number }
+export type PositionDto = "Static" | "Sticky" | "Fixed"
+export type PreflightIssueDto = { rule: string; severity: SeverityDto; node: number | null; message: string }
+export type PrepressDto = { 
+/**
+ * The page or artboard that was separated.
+ */
+area: number; width: number; height: number; 
+/**
+ * PNG data URL of the simulated print.
+ */
+composite: string; planes: InkPlaneDto[]; 
+/**
+ * PNG data URL of the TAC heat map, transparent within the limit.
+ */
+heatmap: string; tac_limit: number; tac_max: number; tac_over_pixels: number; overprint: boolean; 
+/**
+ * Objects drawn in the preview.
+ */
+objects: number; 
+/**
+ * Objects left out because the preview cannot draw them (raster layers, tables, ...).
+ */
+unsupported: number }
+export type PrepressOptionsDto = { 
+/**
+ * Overprinting objects mix with the inks below them instead of knocking them out.
+ */
+overprint: boolean; 
+/**
+ * TAC limit in percent (a CMYK sum can reach 400).
+ */
+tac_limit: number; 
+/**
+ * Longest side of the preview in pixels.
+ */
+max_size: number }
+export type ProfileInfoDto = { path: string; file_name: string }
+export type PropDefDto = { name: string; default: string; kind: PropKindDto; 
+/**
+ * Path inside the component of the node the property controls.
+ */
+target: string }
+export type PropKindDto = "Boolean" | "Text" | "InstanceSwap"
+export type PropValueDto = { name: string; value: string }
+export type ProtoValueDto = { Bool: { value: boolean } } | { Number: { value: number } } | { Text: { value: string } }
+export type RadialKindDto = "Spin" | "Zoom"
+/**
+ * Recolor preview: the palette of the selection and what each colour becomes.
+ */
+export type RecolorPreviewDto = { palette: RgbaDto[]; mapped: RgbaDto[]; 
+/**
+ * Empty when the contrast lock is off.
+ */
+contrast: ContrastReadingDto[] }
+export type RedlineAxisDto = "Horizontal" | "Vertical"
+/**
+ * A distance line along one axis from `from` to `to`, at coordinate `at` on the other axis.
+ */
+export type RedlineDto = { axis: RedlineAxisDto; kind: RedlineKindDto; from: number; to: number; at: number; distance: number }
+export type RedlineKindDto = "Gap" | "Offset"
+/**
+ * What a live resize changes.
+ */
+export type ResizePreviewDto = { width: number; height: number; 
+/**
+ * Nodes the pins move or resize, the frame itself not counted.
+ */
+changed: number }
+/**
+ * A node inside the resolved instance, addressed by its path.
+ */
+export type ResolvedPathDto = { path: string; name: string; depth: number }
+export type RetouchResultDto = { node: number; 
+/**
+ * Pixel size of the layer after the edit.
+ */
+width: number; height: number }
+/**
+ * One Clone Stamp or Healing stroke, in world units.
+ */
+export type RetouchStrokeDto = { points: PointDto[]; 
+/**
+ * The source point that corresponds to the first stroke point (set with Alt-click).
+ */
+source: PointDto; radius: number; hardness: number; opacity: number }
+/**
+ * The layer the retouch tools work on, with its corners in world units (TL, TR, BR, BL).
+ */
+export type RetouchTargetDto = { node: number; width: number; height: number; corners: PointDto[] }
+/**
+ * Brush tools that copy pixels from a source point.
+ */
+export type RetouchToolDto = "CloneStamp" | "HealingBrush"
+/**
  * sRGB colour, components in `0.0..=1.0`.
  */
 export type RgbaDto = { r: number; g: number; b: number; a: number }
 export type RulerTickDto = { world: number; screen: number; major: boolean }
+export type RunDto = { 
+/**
+ * UTF-16 offsets.
+ */
+start: number; end: number; chars: CharPatchDto }
+export type ScaleModeDto = "Fit" | "Fill"
+export type SectionBoxDto = { id: number; label: string; collapsed: boolean; 
+/**
+ * World bounds `[x, y, width, height]` of the section content, when it has any.
+ */
+bounds: [number, number, number, number] | null; children: number }
+export type SectionDto = { 
+/**
+ * Page number the section starts at, when it restarts numbering.
+ */
+start: number | null; marker: string }
+export type SegmentDto = { from: number; to: number }
+/**
+ * One axis and the value chosen on it.
+ */
+export type SelEntryDto = { axis: string; value: string }
 export type SelectionChanged = { ids: number[] }
+/**
+ * Selection tools offered in the Pixel workspace.
+ */
+export type SelectionKindDto = "MarqueeRect" | "MarqueeEllipse" | "Lasso" | "PolygonalLasso" | "MagneticLasso" | "MagicWand" | "ColorRange" | "LuminanceRange"
+/**
+ * What the viewport draws for the selection.
+ */
+export type SelectionOverlayDto = { 
+/**
+ * A non-empty selection exists.
+ */
+active: boolean; 
+/**
+ * Quick Mask is on.
+ */
+quick_mask: boolean; 
+/**
+ * SVG path data (world units) of the selection edge, for marching ants.
+ */
+outline: string; 
+/**
+ * SVG path data (world units) of the unselected area. Only filled while Quick Mask is on.
+ */
+unselected: string; 
+/**
+ * SVG path data (world units) of the whole target area, so the overlay can clip to it.
+ */
+canvas: string; 
+/**
+ * Points of the gesture in progress, in world units.
+ */
+preview: PointDto[]; tool: SelectionToolDto }
+/**
+ * The active selection tool and its settings.
+ */
+export type SelectionToolDto = { kind: SelectionKindDto; 
+/**
+ * Magic Wand tolerance per channel, 0 to 255.
+ */
+tolerance: number; 
+/**
+ * Colour Range distance in CIELAB (dE76).
+ */
+fuzziness: number; 
+/**
+ * Luminance Range bounds, 0 to 255.
+ */
+lum_min: number; lum_max: number }
+export type SelectiveRangeDto = { range: ColorRangeDto; cyan: number; magenta: number; yellow: number; black: number }
+export type SeverityDto = "Info" | "Warning" | "Error"
+/**
+ * Shape Builder state for the overlay.
+ */
+export type ShapeBuilderStateDto = { 
+/**
+ * A shape set is loaded.
+ */
+active: boolean; 
+/**
+ * The drag in progress removes faces (Alt held at press).
+ */
+removing: boolean; 
+/**
+ * SVG path data (world units) of each highlighted face.
+ */
+highlight: string[]; 
+/**
+ * The last event applied a command and ended the session.
+ */
+applied: boolean }
+export type SizingModeDto = "Fixed" | "Hug" | "Fill"
+export type SkippedSectionDto = { section: string; reason: string }
+export type SliceDto = { id: number; name: string; source: SliceSourceDto; outputs: SliceOutputDto[]; 
+/**
+ * World-space size of the slice. Null when its node is gone or has no bounds.
+ */
+width: number | null; height: number | null; 
+/**
+ * Pixel size of each output, in the order of `outputs`. Null when it cannot be computed.
+ */
+sizes: (PixelSizeDto | null)[] }
+/**
+ * Payload of a finished slice export job.
+ */
+export type SliceExportReportDto = { folder: string; files: SliceFileDto[]; 
+/**
+ * `GPU (<adapter>)` or `CPU`.
+ */
+renderer: string; warnings: string[] }
+export type SliceFileDto = { slice: string; path: string; width: number; height: number; bytes: number }
+export type SliceFormatDto = "Png" | { Jpg: { quality: number } } | 
+/**
+ * Only lossless WebP is available; `lossless: false` fails when exporting.
+ */
+{ WebP: { lossless: boolean; quality: number } } | { Avif: { quality: number } }
+export type SliceOutputDto = { scale: SliceScaleDto; format: SliceFormatDto; 
+/**
+ * Added to the file name before the extension, for example `@2x`.
+ */
+suffix: string }
+export type SliceScaleDto = "X1" | "X2" | "X3" | 
+/**
+ * 72 DPI is 1x.
+ */
+{ Dpi: number } | 
+/**
+ * Exact width in pixels.
+ */
+{ Width: number }
+export type SliceSourceDto = 
+/**
+ * The bounds of a node, resolved when exporting.
+ */
+{ Node: number } | { Rect: { x: number; y: number; width: number; height: number } }
+export type SlotFillDto = { slot: string; content: number | null }
+/**
+ * What the UI needs to draw the quad handles and the Replace Content button.
+ */
+export type SmartContainerDto = { state: ContentStateDto; 
+/**
+ * `Embedded`, `Linked`, `SubDocument` or `Empty`.
+ */
+kind: string; 
+/**
+ * Path of a linked file.
+ */
+path: string | null; 
+/**
+ * Corners in container space, top-left first and clockwise. `None` without a warp.
+ */
+corners: PointDto[] | null; 
+/**
+ * Container to document space, as the six affine coefficients `[a, b, c, d, e, f]`.
+ */
+world: number[]; filters: ContainerFilterDto[] }
+export type SmartGuideDto = { vertical: boolean; position: number; start: number; end: number }
+/**
+ * Alignment lines and equal-spacing indicators for the move in progress, in world units.
+ */
+export type SmartGuidesDto = { guides: SmartGuideDto[]; spacing: SpacingDto[] }
+/**
+ * A named snapshot stored in the document file.
+ */
+export type SnapshotDto = { id: number; name: string; 
+/**
+ * Seconds since the Unix epoch.
+ */
+created_at: number; parent: number | null }
+export type SpacingDto = { horizontal: boolean; gap: number; cross: number; segments: SegmentDto[] }
+export type SpreadDto = { id: number; pages: number[] }
+export type SpringDto = { mass: number; stiffness: number; damping: number; damping_ratio: number; settle_ms: number }
+export type StrokeAlignDto = "Centre" | "Inside" | "Outside"
 export type StrokeDto = { color: RgbaDto; width: number; cap: CapDto; join: JoinDto; miter_limit: number }
+/**
+ * A stroke in the stack: the basic stroke plus alignment, dashes and arrowheads.
+ */
+export type StrokeItemDto = { stroke: StrokeDto; align: StrokeAlignDto; 
+/**
+ * Alternating dash and gap lengths. Empty means solid.
+ */
+dashes: number[]; dash_offset: number; start_arrow: ArrowheadDto; end_arrow: ArrowheadDto }
+export type StrokeSideDto = "Outside" | "Inside" | "Center"
+/**
+ * What a style sets. `None` means the style does not set it.
+ */
+export type StyleDefDto = { chars: CharPatchDto; align: TextAlignDto | null; leading: number | null; hyphenate: boolean | null; optical_margin: boolean | null; space_after: number | null; 
+/**
+ * `[lines, chars]` of a drop cap.
+ */
+drop_cap: number[] | null; vertical_align: VerticalAlignDto | null; toc_level: number | null; grep: GrepDto[] }
+/**
+ * One Layer Style as the UI sees it. Colours are straight RGBA, four values in `0..=1`.
+ */
+export type StyleDto = { type: "DropShadow"; dx: number; dy: number; blur: number; color: number[] } | { type: "InnerShadow"; dx: number; dy: number; blur: number; color: number[] } | { type: "OuterGlow"; blur: number; spread: number; color: number[] } | { type: "InnerGlow"; blur: number; color: number[] } | { type: "ColorOverlay"; color: number[] } | { type: "GradientOverlay"; from: number[]; to: number[]; angle_deg: number } | { type: "Stroke"; width: number; color: number[]; side: StrokeSideDto } | { type: "Bevel"; depth: number; size: number; angle_deg: number; highlight: number[]; shadow: number[] }
+export type StyleKindDto = "Paragraph" | "Character" | "Object"
+export type StyleSpanDto = { start: number; end: number; style: number }
 export type SvgOptionsDto = { minify: boolean; 
 /**
  * Decimal places, `0..=6`.
  */
-precision: number; pixel_snap: boolean }
-export type ToolDto = "Select" | "QuickPen" | "DirectSelection" | "Rectangle" | "RoundedRectangle" | "Ellipse" | "Polygon" | "Star" | "Line"
+precision: number; pixel_snap: boolean; 
+/**
+ * Node names become sanitised, unique id attributes.
+ */
+preserve_ids: boolean; 
+/**
+ * Text is written as filled glyph outlines instead of <text>.
+ */
+outline_text: boolean }
+export type SwatchBookDto = { name: string; 
+/**
+ * Shipped with Lamina, not imported.
+ */
+builtin: boolean; swatches: BookSwatchDto[] }
+/**
+ * One entry of the swatch list.
+ */
+export type SwatchDto = { id: number; name: string; color: RgbaDto; 
+/**
+ * Edits to a global swatch update every node bound to it.
+ */
+global: boolean; 
+/**
+ * Number of nodes bound to the swatch.
+ */
+bound: number }
+/**
+ * One entry of the Symbol library.
+ */
+export type SymbolDto = { 
+/**
+ * Symbol id. It is also the id of the definition node.
+ */
+id: number; name: string; instances: number }
+export type TableDto = { id: number; rows: number; columns: number; 
+/**
+ * Cell text, row-major.
+ */
+cells: string[]; style: TableStyleDto; 
+/**
+ * Per-cell styles, row-major. May be shorter than `cells`.
+ */
+cell_styles: CellStyleDto[] }
+export type TableStyleDto = { 
+/**
+ * Fixed width per column. `None` sizes the column from its content. Missing entries are
+ * content sized.
+ */
+column_widths: (number | null)[]; padding: number; border: BorderDto | null; header_rows: number; font_family: string; font_size: number }
+export type TextAlignDto = "Left" | "Center" | "Right" | "Justify"
+/**
+ * Everything the text panels show about one text frame.
+ */
+export type TextFrameDto = { id: number; text: string; 
+/**
+ * Base character style of the story.
+ */
+base: CharPatchDto; runs: RunDto[]; para_styles: StyleSpanDto[]; char_styles: StyleSpanDto[]; object_style: number | null; notes: NoteDto[]; align: TextAlignDto; leading: number | null; hyphenate: boolean; space_after: number; vertical_align: VerticalAlignDto; columns: number; gutter: number; area: boolean; width: number; height: number; thread_next: number | null; 
+/**
+ * The story does not fit in its frames.
+ */
+overset: boolean; wrap: WrapModeDto; wrap_offset: number }
+export type TextStyleDto = { id: number; name: string; kind: StyleKindDto; based_on: number | null; def: StyleDefDto }
+export type TocResultDto = { frame: number; 
+/**
+ * Layout passes used to settle the page numbers.
+ */
+passes: number; stable: boolean }
+export type TokenBindingDto = { property: string; token: number; token_name: string; collection: number; 
+/**
+ * The value shown now, or the reason the binding does not resolve.
+ */
+resolved: string | null; error: string | null }
+export type TokenDto = { id: number; 
+/**
+ * Dotted path, such as `color.brand.primary`.
+ */
+name: string; 
+/**
+ * The DTCG `$type`, if the default value has one.
+ */
+token_type: string | null; description: string | null; values: TokenModeValueDto[] }
+export type TokenGroupDto = { path: string; extends: string | null }
+export type TokenModeValueDto = { mode: number; value: TokenValueDto }
+export type TokenSetDto = { token: number; 
+/**
+ * Set when the value is an alias that does not resolve. The previous value keeps showing.
+ */
+warning: string | null }
+export type TokenValueDto = { 
+/**
+ * The value as DTCG `$value` JSON text. Empty when the token has no value in this mode.
+ */
+json: string; 
+/**
+ * Dotted path of the token this value points at, when it is an alias.
+ */
+alias: string | null; 
+/**
+ * Short text of the resolved value, such as `16px` or `#336699`.
+ */
+resolved: string | null; 
+/**
+ * The resolved colour, for a swatch.
+ */
+resolved_hex: string | null; 
+/**
+ * Why the value does not resolve: a missing alias target or an alias cycle.
+ */
+error: string | null }
+export type ToolDto = "Select" | "QuickPen" | "DirectSelection" | "Rectangle" | "RoundedRectangle" | "Ellipse" | "Polygon" | "Star" | "Line" | 
+/**
+ * Frame tool (Req 41). A drag creates a Frame under the Artboard.
+ */
+"Frame" | 
+/**
+ * Variable Width tool (Req 13). Drives WidthTool in the core.
+ */
+"Width" | 
+/**
+ * Shape Builder (Req 11). The UI overlay drives it through its own commands.
+ */
+"ShapeBuilder" | 
+/**
+ * Envelope and mesh warp (Req 17). The UI panel drives it through the warp commands.
+ */
+"Warp" | 
+/**
+ * Text tool (Req 35). A click creates a text frame; editing goes through the text commands.
+ */
+"Text"
+export type TraceKindDto = "Monochrome" | "Posterized" | "Logo"
+/**
+ * One colour layer of the trace preview.
+ */
+export type TraceLayerDto = { 
+/**
+ * `#rrggbb`.
+ */
+color: string; 
+/**
+ * SVG path data, one entry per outline, in pixel units scaled by the request.
+ */
+paths: string[] }
+/**
+ * Trace preset. `threshold` applies to Monochrome and `levels` (2 to 8) to Posterized.
+ */
+export type TracePresetDto = { kind: TraceKindDto; threshold: number; levels: number }
+export type TrackDto = { kind: TrackKindDto; value: number }
+export type TrackKindDto = "Fixed" | "Fr" | "Auto"
+/**
+ * A transition with every parameter present. `direction` is used by the slide and push kinds.
+ */
+export type TransitionDto = { kind: TransitionKindDto; direction: DirectionDto; duration_ms: number; easing: EasingDto }
+export type TransitionKindDto = "Instant" | "Dissolve" | "SlideIn" | "SlideOut" | "Push" | "SmartAnimate"
+export type TriggerDto = "Click" | "Hover" | "Press" | "Drag" | { Key: { name: string } } | { Gamepad: { button: string } } | { AfterDelay: { ms: number } } | { ScrollThreshold: { px: number } } | "MouseEnter" | "MouseLeave"
+export type VariableDto = { id: number; name: string; initial: ProtoValueDto }
+export type VariantAxisDto = { name: string; values: string[] }
+/**
+ * A defined cell of the variant matrix. `root` is a child of the component that holds the content.
+ */
+export type VariantCellDto = { selection: SelEntryDto[]; root: number }
+export type VariantPairDto = { axis: string; value: string }
+export type VerticalAlignDto = "Top" | "Center" | "Bottom" | "Justify"
+/**
+ * One processed viewport image: straight RGBA8 rows, base64 encoded.
+ */
+export type ViewFrameDto = { width: number; height: number; rgba: string; 
+/**
+ * Pixels the gamut warning painted.
+ */
+flagged: number }
+/**
+ * Every view effect that is on.
+ */
+export type ViewFxDto = { cvd: CvdModeDto | null; order_overlay: OrderKindDto | null; soft_proof: boolean; gamut_warning: boolean }
 /**
  * Camera state. `width` and `height` are the canvas size in screen pixels.
  */
 export type ViewportDto = { zoom: number; pan_x: number; pan_y: number; width: number; height: number }
+/**
+ * A warp mesh over the source rectangle `(x0, y0)-(x1, y1)`; `points` is row-major.
+ */
+export type WarpMeshDto = { x0: number; y0: number; x1: number; y1: number; cols: number; rows: number; points: PointDto[]; 
+/**
+ * Coons patch from the boundary points instead of bilinear over all points.
+ */
+coons: boolean }
+export type WarpPresetDto = "Arc" | "Bulge" | "Flag" | "Wave" | "Squeeze"
+/**
+ * The active Workspace. Every Workspace edits the same document.
+ */
+export type Workspace = "Vector" | "Pixel" | "Layout" | "UiPrototype" | "InspectPrepress"
+export type WrapModeDto = "None" | "BoundingBox" | "Contour"
 
 /** tauri-specta globals **/
 
