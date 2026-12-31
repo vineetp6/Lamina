@@ -42,6 +42,11 @@ pub struct OffscreenRenderer {
 impl OffscreenRenderer {
     /// Creates the device, or `None` when no adapter (hardware or fallback) is available.
     pub fn try_new() -> Option<Self> {
+        // CI runners have no usable GPU and their software drivers can crash the process.
+        // Setting LAMINA_NO_GPU skips device creation so callers use the CPU path.
+        if std::env::var_os("LAMINA_NO_GPU").is_some() {
+            return None;
+        }
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         for fallback in [false, true] {
             let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {

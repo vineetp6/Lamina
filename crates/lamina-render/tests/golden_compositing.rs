@@ -187,6 +187,9 @@ struct Gpu {
 impl Gpu {
     /// Hardware adapter, or the fallback adapter. `None` when neither can be created.
     fn try_new() -> Option<Self> {
+        if std::env::var_os("LAMINA_NO_GPU").is_some() {
+            return None;
+        }
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         for fallback in [false, true] {
             let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {

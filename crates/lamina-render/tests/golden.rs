@@ -268,6 +268,9 @@ impl Gpu {
     /// Creates a device on a hardware adapter, or the fallback adapter if none exists.
     /// Returns `None` when no adapter can be created at all.
     fn try_new() -> Option<Self> {
+        if std::env::var_os("LAMINA_NO_GPU").is_some() {
+            return None;
+        }
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         for fallback in [false, true] {
             let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
