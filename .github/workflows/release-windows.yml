@@ -1,0 +1,115 @@
+﻿name: Release (Windows)
+
+# Builds the Lamina desktop app for Windows 11 (x64) and publishes:
+#   - Lamina-<version>-portable-x64.zip   single exe, unzip and run, no installer
+#   - Lamina_<version>_x64-setup.exe      NSIS installer
+#   - Lamina_<version>_x64_en-US.msi      MSI installer
+#
+# Run it by hand: Actions tab > "Release (Windows)" > Run workflow.
+# Or push a tag such as v0.1.0 to also create a GitHub Release with the files attached.
+
+on:
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: "Also create a draft GitHub Release (needs a tag name below)"
+        type: boolean
+        default: false
+      tag:
+        description: "Release tag, for example v0.1.0 (only used when create_release is true)"
+        type: string
+        default: ""
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    name: Build Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build the UI
+        working-directory: ui
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install the Tauri CLI
+        run: cargo install tauri-cli --version "^2" --locked
+
+      - name: Build installers (NSIS and MSI)
+        working-directory: crates/lamina-app
+        run: cargo tauri build --bundles nsis,msi
+
+      - name: Build the portable executable
+        run: cargo build --release -p lamina-app --features custom-protocol
+
+      - name: Collect artifacts
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+
+          # Portable: one exe plus a short readme, zipped.
+          $stage = "dist/Lamina-$version-portable-x64"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item target/release/lamina-app.exe "$stage/Lamina.exe"
+          @"
+          Lamina $version (portable, Windows x64)
+
+          Run Lamina.exe. No installation is needed.
+          Requires the Microsoft Edge WebView2 runtime, which is included with Windows 11.
+          If it is missing, install it from https://developer.microsoft.com/microsoft-edge/webview2/
+          Settings are stored under %APPDATA%\app.lamina.desktop.
+          "@ | Set-Content -Path "$stage/README.txt" -Encoding utf8
+          Compress-Archive -Path "$stage/*" -DestinationPath "dist/Lamina-$version-portable-x64.zip" -Force
+          Remove-Item -Recurse -Force $stage
+
+          # Installers produced by the Tauri CLI.
+          Copy-Item target/release/bundle/nsis/*.exe dist/ -ErrorAction Stop
+          Copy-Item target/release/bundle/msi/*.msi dist/ -ErrorAction Stop
+
+          # Checksums.
+          Get-ChildItem dist -File | ForEach-Object {
+            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$h  $($_.Name)"
+          } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lamina-windows-x64
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.create_release && inputs.tag != '')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.tag }}
+          name: Lamina ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.tag }}
+          draft: true
+          files: dist/*

@@ -17,6 +17,11 @@ path = "src/lib.rs"
 name = "lamina-app"
 path = "src/main.rs"
 
+[features]
+# Embeds the built UI (ui/dist) into the executable instead of loading the dev server.
+# `cargo tauri build` enables this automatically; plain `cargo build --release` needs it.
+custom-protocol = ["tauri/custom-protocol"]
+
 [dependencies]
 lamina-geom.workspace = true
 lamina-scene.workspace = true

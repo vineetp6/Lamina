@@ -509,3 +509,19 @@ Lamina/
 ## License
 
 Dual licensed under MIT or Apache-2.0, as set in `Cargo.toml`. Add the `LICENSE-MIT` and `LICENSE-APACHE` files to the repository root if they are not there yet.
+
+## Download a Windows build (GitHub Actions)
+
+The `Release (Windows)` workflow (`.github/workflows/release-windows.yml`) builds the app on a Windows runner, so you do not need Rust or Node installed.
+
+1. Push the repository to GitHub, then open **Actions > Release (Windows) > Run workflow**. A build takes roughly 20 to 40 minutes.
+2. When it finishes, open the run and download the **lamina-windows-x64** artifact. It contains:
+   - `Lamina-<version>-portable-x64.zip`: unzip and run `Lamina.exe`. No installation.
+   - `Lamina_<version>_x64-setup.exe`: NSIS installer.
+   - `Lamina_<version>_x64_en-US.msi`: MSI installer.
+   - `SHA256SUMS.txt`: checksums.
+3. To attach the files to a draft GitHub Release, push a tag (`git tag v0.1.0; git push origin v0.1.0`) or tick **create_release** and enter a tag when running the workflow by hand.
+
+The builds are not code-signed, so Windows SmartScreen may show "Windows protected your PC". Choose **More info > Run anyway**. The app needs the Microsoft Edge WebView2 runtime, which Windows 11 includes.
+
+This workflow has not been run yet. If a step fails, the run log shows which one.
