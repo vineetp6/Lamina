@@ -345,11 +345,34 @@ async attachSurface() : Promise<Result<null, BridgeError>> {
 }
 },
 /**
- * Draws one frame. A lost device is recreated, with the software fallback if needed.
+ * Draws the editor viewport offscreen (GPU, or the CPU rasteriser without an adapter) and
+ * returns the RGBA pixels for the page to paint. Async so the draw runs off the main thread.
  */
-async renderFrame() : Promise<Result<null, BridgeError>> {
+async renderFrame() : Promise<Result<FrameDto, BridgeError>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("render_frame") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets the device pixel ratio that frames are drawn at.
+ */
+async setFrameScale(scale: number) : Promise<Result<null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_frame_scale", { scale }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Zooms and pans so all Artboards fit the viewport. Returns the new viewport.
+ */
+async fitView() : Promise<Result<ViewportDto, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("fit_view") };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -922,10 +945,10 @@ async importImage(path: string) : Promise<Result<number, BridgeError>> {
 }
 },
 /**
- * Shows the native Open dialog for images and imports the chosen file. Returns `null` when
+ * Shows the native Open dialog for images (PNG, JPEG, WebP), imports the chosen file and selects\r\n/// the new layer. Returns `null` when
  * cancelled.
  */
-async importImageDialog() : Promise<Result<number | null, BridgeError>> {
+async importImageDialog() : Promise<Result<ImportedImageDto | null, BridgeError>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("import_image_dialog") };
 } catch (e) {
@@ -1974,6 +1997,32 @@ async exportPdfDialog(options: PdfExportOptionsDto) : Promise<Result<number | nu
 async slicesList() : Promise<Result<SliceDto[], BridgeError>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("slices_list") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Shows the Save As dialog (or the Export dialog when `include_document` is false) with a
+ * filter for each format and returns the chosen path and the format its extension selects.
+ * Nothing is written. Returns `null` when cancelled.
+ */
+async saveAsPickDialog(includeDocument: boolean) : Promise<Result<SavePickDto | null, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("save_as_pick_dialog", { includeDocument }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Starts rendering the active artboard or the selection to `path` as PNG, JPEG, WebP or AVIF.
+ * The format comes from the extension. Returns the job id; its payload is a
+ * `SliceExportReportDto`. The document path and the unsaved-changes flag do not change.
+ */
+async exportImage(path: string, options: ImageExportOptionsDto) : Promise<Result<number, BridgeError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("export_image", { path, options }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -3444,6 +3493,10 @@ export type FilterDto = { type: "Gaussian"; radius: number } | { type: "Motion";
 export type FilterEntryDto = { name: string; enabled: boolean; spec: FilterDto | null }
 export type FlowDto = { id: number; name: string; start: number | null }
 export type FontAxisDto = { tag: string; value: number }
+/**
+ * One editor frame: straight RGBA8 rows, base64 encoded.
+ */
+export type FrameDto = { width: number; height: number; rgba: string }
 export type FrameSizeDto = { width: number; height: number }
 export type FrequencyPartDto = "Low" | "High"
 export type GlyphDto = { glyph_id: number; name: string; codepoint: number | null; 
@@ -3514,6 +3567,55 @@ export type HistoryChanged = { can_undo: boolean; can_redo: boolean }
  * What Undo and Redo report: whether a step ran, and what is still available (Req 4.4).
  */
 export type HistoryStateDto = { changed: boolean; can_undo: boolean; can_redo: boolean }
+export type ImageBackgroundDto = "White" | "Transparent"
+/**
+ * Options of an image export from Save As or Export. The format comes from the file extension.
+ */
+export type ImageExportOptionsDto = { 
+/**
+ * 1, 2 or 3 times the artboard size.
+ */
+scale: SliceScaleDto; 
+/**
+ * JPEG and AVIF quality, 1 to 100. Ignored by PNG and WebP.
+ */
+quality: number; background: ImageBackgroundDto; scope: ImageScopeDto }
+/**
+ * What the Save As image export draws.
+ */
+export type ImageScopeDto = 
+/**
+ * The artboard that holds the selection, or the first artboard when nothing is selected.
+ */
+"Artboard" | 
+/**
+ * The combined bounds of the selected nodes.
+ */
+"Selection"
+/**
+ * What an image import added.
+ */
+export type ImportedImageDto = { 
+/**
+ * The new raster layer, now the selection.
+ */
+id: number; 
+/**
+ * Layer name: the file name without its extension.
+ */
+name: string; 
+/**
+ * File name with its extension, for messages.
+ */
+file_name: string; 
+/**
+ * Pixel size of the file.
+ */
+width: number; height: number; 
+/**
+ * Scale applied to fit the artboard; 1 when the image already fits.
+ */
+scale: number }
 export type InkPlaneDto = { name: string; spot: boolean; 
 /**
  * PNG data URL, white where the ink is absent.
@@ -3936,6 +4038,15 @@ export type RunDto = {
  * UTF-16 offsets.
  */
 start: number; end: number; chars: CharPatchDto }
+/**
+ * Every format Save As and Export can write. The extension of the picked file decides which
+ * one runs.
+ */
+export type SaveFormatDto = "Lamina" | "Png" | "Jpeg" | "WebP" | "Avif" | "Svg" | "Pdf"
+/**
+ * A destination chosen in the Save As or Export dialog, with the format its extension selects.
+ */
+export type SavePickDto = { path: string; format: SaveFormatDto }
 export type ScaleModeDto = "Fit" | "Fill"
 export type SectionBoxDto = { id: number; label: string; collapsed: boolean; 
 /**

@@ -1,3 +1,4 @@
+import { paintFrame } from "./canvas";
 import { commands, type PointDto, type SmartContainerDto } from "./bindings";
 import { call } from "./bridge";
 import { el } from "./dom";
@@ -132,7 +133,7 @@ export function createMockupPanel(): { panel: HTMLElement; overlay: HTMLCanvasEl
   };
 
   const rerender = async () => {
-    await call(commands.renderFrame());
+    await paintFrame();
   };
 
   const pick = async (): Promise<string | undefined> => (await call(commands.smartContainerPickImage())) ?? undefined;

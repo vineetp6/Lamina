@@ -1,3 +1,4 @@
+import { paintFrame } from "./canvas";
 import { commands, type InputEventDto, type KeyDto, type ModifiersDto } from "./bindings";
 import { call } from "./bridge";
 import { el } from "./dom";
@@ -23,7 +24,7 @@ function mods(e: { shiftKey: boolean; altKey: boolean; ctrlKey: boolean; metaKey
 }
 
 /** Keys owned by the lifecycle module (undo, redo, save, open, new). Never forwarded to the editor. */
-const APP_SHORTCUT_KEYS = new Set(["z", "y", "s", "o", "n"]);
+const APP_SHORTCUT_KEYS = new Set(["z", "y", "s", "o", "n", "0", "1"]);
 
 function toKeyDto(e: KeyboardEvent): KeyDto | null {
   switch (e.key) {
@@ -67,7 +68,7 @@ export function createViewport(): { root: HTMLElement; canvas: HTMLElement } {
       scheduled = false;
       await call(commands.setViewport(store.state.viewport));
       syncedListeners.forEach((fn) => fn());
-      await call(commands.renderFrame());
+      await paintFrame();
     });
   });
 
@@ -83,7 +84,7 @@ export function createViewport(): { root: HTMLElement; canvas: HTMLElement } {
   const send = (ev: InputEventDto) =>
     call(commands.inputEvent(ev)).then(async () => {
       for (const fn of inputListeners) await fn(ev);
-      await call(commands.renderFrame());
+      await paintFrame();
     });
 
   canvas.addEventListener("pointerdown", (e) => {

@@ -1,3 +1,4 @@
+import { paintFrame } from "./canvas";
 import { commands, type FilterDto, type FilterEntryDto, type StyleDto } from "./bindings";
 import { call } from "./bridge";
 import { el, hexToRgb, rgbaToHex } from "./dom";
@@ -139,7 +140,7 @@ export function createEffectsPanel(): HTMLElement {
   let filters: FilterEntryDto[] = [];
 
   const redraw = async () => {
-    await call(commands.renderFrame());
+    await paintFrame();
   };
 
   const saveStyles = async () => {

@@ -1,3 +1,4 @@
+import { paintFrame } from "./canvas";
 import { commands, type ToolDto } from "./bindings";
 import { call } from "./bridge";
 import { el } from "./dom";
@@ -48,7 +49,7 @@ export function createToolbar(): { root: HTMLElement; actions: HTMLElement } {
     const next = !store.state.pixelGrid;
     await call(commands.setPixelGrid(next));
     store.set("pixelGrid", next);
-    await call(commands.renderFrame());
+    await paintFrame();
   });
   store.on("pixelGrid", () => grid.classList.toggle("active", store.state.pixelGrid));
 
@@ -60,7 +61,7 @@ export function createToolbar(): { root: HTMLElement; actions: HTMLElement } {
     if ((await call(commands.setWireframe(next))) === undefined) return;
     wireOn = next;
     wire.classList.toggle("active", wireOn);
-    await call(commands.renderFrame());
+    await paintFrame();
   });
 
   const actions = el("div", "toolbar-actions");

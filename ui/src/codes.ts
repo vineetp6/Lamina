@@ -1,3 +1,4 @@
+import { paintFrame } from "./canvas";
 import { commands, type CodeKindDto, type CodeSpecDto, type EccLevelDto } from "./bindings";
 import { call } from "./bridge";
 import { el } from "./dom";
@@ -56,7 +57,7 @@ export function createCodesPanel(): HTMLElement {
 
   let selectedCode: number | undefined;
   const spec = () => defaultSpec(kind.value as CodeKindDto, text.value, ecc.value as EccLevelDto);
-  const redraw = () => call(commands.renderFrame());
+  const redraw = () => paintFrame();
 
   create.onclick = async () => {
     const vp = store.state.viewport;

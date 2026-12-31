@@ -191,6 +191,14 @@ impl OffscreenRenderer {
         self.render_scene(scene, width, height, base)
     }
 
+    /// Draws a viewport scene (CSS pixels) magnified by `scale` into a `width` by `height` image,
+    /// as straight RGBA8. The editor canvas draws its frames through this.
+    pub fn render_viewport_scaled(&mut self, scene: &Scene, scale: f64, width: u32, height: u32, background: Rgba) -> Result<Vec<u8>, String> {
+        let mut scaled = Scene::new();
+        scaled.append(scene, Some(Affine::scale(scale)));
+        self.render_viewport(&scaled, width, height, background)
+    }
+
     /// Draws only the reading or focus order badges on a transparent image, as straight RGBA8.
     /// They are drawn apart from the artwork so a colour simulation does not recolour them.
     pub fn render_order_badges(

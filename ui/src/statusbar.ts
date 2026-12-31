@@ -4,13 +4,13 @@ import { onPointerMove } from "./viewport";
 
 export interface StatusBar {
   root: HTMLElement;
-  /** Document name and dirty marker area, for the lifecycle module. */
-  setDocument(name: string, dirty: boolean): void;
+  /** Shows the same text as the window title (name plus unsaved marker). */
+  setTitle(text: string): void;
 }
 
 export function createStatusBar(): StatusBar {
   const root = el("div", "statusbar");
-  const doc = el("span", "status-doc", "No document");
+  const doc = el("span", "status-doc", "Untitled");
   const tool = el("span");
   const zoom = el("span");
   const pointer = el("span", "status-pointer");
@@ -36,8 +36,8 @@ export function createStatusBar(): StatusBar {
 
   return {
     root,
-    setDocument(name, dirty) {
-      doc.textContent = `${name}${dirty ? " •" : ""}`;
+    setTitle(text) {
+      doc.textContent = text;
     },
   };
 }

@@ -25,6 +25,8 @@ export const shellHooks = {
    * reloads layers and updates the status bar.
    */
   documentChanged: new Hook<[DocumentInfoDto]>(),
+  /** The window title text changed (name plus unsaved marker). The status bar shows the same text. */
+  titleChanged: new Hook<[string]>(),
 };
 
 /** Reports a bridge error as an error toast. */

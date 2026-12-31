@@ -1203,6 +1203,66 @@
         "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
         "timestamp": 1798663136506
       }
+    ],
+    "8.1 Make the editor viewport actually show the document": [
+      {
+        "executionId": "3b481331-42ec-42c3-9db2-b868d905200c",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798740979879
+      },
+      {
+        "executionId": "3b481331-42ec-42c3-9db2-b868d905200c",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798744815790
+      }
+    ],
+    "8.2 Save As and export for all image formats": [
+      {
+        "executionId": "3b481331-42ec-42c3-9db2-b868d905200c",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798744842101
+      },
+      {
+        "executionId": "609aa1b1-7e5b-4d43-8c10-fb533aeb270a",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798746932896
+      }
+    ],
+    "8.3 Clean up the right-hand panels and swatch list": [
+      {
+        "executionId": "3b481331-42ec-42c3-9db2-b868d905200c",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798744852868
+      },
+      {
+        "executionId": "609aa1b1-7e5b-4d43-8c10-fb533aeb270a",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798746942646
+      },
+      {
+        "executionId": "609aa1b1-7e5b-4d43-8c10-fb533aeb270a",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798747526730
+      }
+    ],
+    "8.4 Checkpoint: post-release fixes": [
+      {
+        "executionId": "609aa1b1-7e5b-4d43-8c10-fb533aeb270a",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798747533281
+      },
+      {
+        "executionId": "609aa1b1-7e5b-4d43-8c10-fb533aeb270a",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798748304104
+      }
+    ],
+    "8. Post-release fixes found by running the app": [
+      {
+        "executionId": "609aa1b1-7e5b-4d43-8c10-fb533aeb270a",
+        "chatSessionId": "sess_569e1835-c8f0-4d3f-acc8-66a2b2aa40c0",
+        "timestamp": 1798748304261
+      }
     ]
   }
 }

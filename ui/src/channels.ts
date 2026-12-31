@@ -1,3 +1,4 @@
+import { paintFrame } from "./canvas";
 import { commands, type ChannelsDto } from "./bindings";
 import { call } from "./bridge";
 import { el } from "./dom";
@@ -32,7 +33,7 @@ export function createChannelsPanel(): HTMLElement {
       box.onchange = async () => {
         const next = await call(commands.channelSetVisible(ch.kind, box.checked));
         if (next) build(next);
-        await call(commands.renderFrame());
+        await paintFrame();
       };
       row.append(box, document.createTextNode(` ${ch.name}`));
       list.append(row);
@@ -42,7 +43,7 @@ export function createChannelsPanel(): HTMLElement {
       const load = el("button", undefined, "Load");
       load.onclick = async () => {
         await call(commands.channelLoad(a.id));
-        await call(commands.renderFrame());
+        await paintFrame();
       };
       const del = el("button", undefined, "Delete");
       del.onclick = async () => {

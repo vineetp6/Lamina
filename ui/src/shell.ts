@@ -1,3 +1,5 @@
+import { createResetLayoutButton, makeCollapsible } from "./collapsible";
+import { createFrameCanvas, fitToArtboard, installViewShortcuts, paintFrame } from "./canvas";
 import { createAppearancePanel } from "./appearance";
 import { createBrandPanel, createDielinePanel } from "./brand";
 import { createDataMergePanel } from "./datamerge";
@@ -86,7 +88,7 @@ export async function mountShell(root: HTMLElement): Promise<void> {
   };
   const dragCorners = async (w: Promise<Awaited<ReturnType<typeof commands.liveCornerUpdate>>>) => {
     showCorners(await call(w));
-    await call(commands.renderFrame());
+    await paintFrame();
   };
   const corners = createCornerWidget({
     onDrag: (corner, x, y) => void dragCorners(commands.liveCornerUpdate(corner, x, y)),
@@ -123,7 +125,9 @@ export async function mountShell(root: HTMLElement): Promise<void> {
   const sections = createSectionsPanel();
   const comments = createCommentsPanel();
   const interactions = createInteractionsPanel();
+  // The base canvas shows the rendered document; every overlay is appended after it so it sits on top.
   viewport.canvas.append(
+    createFrameCanvas(),
     createGridOverlay(),
     rulers.guides,
     createSmartGuides(),
@@ -187,10 +191,18 @@ export async function mountShell(root: HTMLElement): Promise<void> {
     ["a11y", createA11yPanel()],
     ["colour", createColourPanel()],
   ];
-  side.append(properties, layers, ...phase2.map(([, p]) => p));
-  registerPanel("properties", properties);
-  registerPanel("layers", layers);
-  for (const [id, p] of phase2) registerPanel(id, p);
+  // Each panel sits in a collapsible section. Workspaces hide and show the section.
+  const sectionOf = (id: PanelId, p: HTMLElement) => {
+    const s = makeCollapsible(id, p);
+    registerPanel(id, s);
+    return s;
+  };
+  side.append(
+    sectionOf("properties", properties),
+    sectionOf("layers", layers),
+    ...phase2.map(([id, p]) => sectionOf(id, p)),
+    createResetLayoutButton(),
+  );
   // Boolean operations sit in the tool bar next to the tools.
   const boolean = createBooleanToolbar();
   toolbar.root.insertBefore(boolean, toolbar.actions);
@@ -205,8 +217,8 @@ export async function mountShell(root: HTMLElement): Promise<void> {
   setSlots({ toolbarActions: toolbar.actions, dialogHost });
   toolbar.actions.append(createRasterImportButton());
 
-  shellHooks.documentChanged.subscribe((info) => {
-    status.setDocument(info.name, info.dirty);
+  shellHooks.titleChanged.subscribe((text) => status.setTitle(text));
+  shellHooks.documentChanged.subscribe(() => {
     store.set("guides", []);
     void refreshLayers();
   });
@@ -216,8 +228,10 @@ export async function mountShell(root: HTMLElement): Promise<void> {
   await events.selectionChanged.listen((e) => store.set("selection", e.payload.ids));
   await events.notification.listen((e) => shellHooks.notify.emit(e.payload));
 
-  // Create the GPU surface, then push the initial viewport.
-  await call(commands.attachSurface());
+  // Frames are drawn offscreen by the backend and painted on the base canvas. Push the initial
+  // viewport, then fit the first Artboard into it.
   store.set("viewport", { ...store.state.viewport });
+  installViewShortcuts();
   await refreshLayers();
+  void fitToArtboard();
 }

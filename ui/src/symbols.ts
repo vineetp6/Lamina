@@ -1,3 +1,4 @@
+import { paintFrame } from "./canvas";
 import { commands, type InstanceDto, type SymbolDto } from "./bindings";
 import { call } from "./bridge";
 import { el, hexToRgb, rgbaToHex } from "./dom";
@@ -26,7 +27,7 @@ export function createSymbolsPanel(): HTMLElement {
   let pendingDelete: SymbolDto | undefined;
 
   const redraw = async () => {
-    await call(commands.renderFrame());
+    await paintFrame();
   };
 
   const loadSymbols = async () => {

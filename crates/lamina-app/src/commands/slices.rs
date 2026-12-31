@@ -91,3 +91,31 @@ pub async fn animation_export_dialog(
     let picked = dlg.blocking_save_file().and_then(|f| f.into_path().ok());
     state.start_job(&app, |c| c.animation_export_picked_job(picked, format))
 }
+
+/// Shows the Save As dialog (or the Export dialog when `include_document` is false) with a
+/// filter for each format and returns the chosen path and the format its extension selects.
+/// Nothing is written. Returns `null` when cancelled.
+#[tauri::command]
+#[specta::specta]
+pub async fn save_as_pick_dialog(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    include_document: bool,
+) -> Result<Option<crate::dialog::SavePickDto>, BridgeError> {
+    let default = state.with_core(&app, |c| Ok(c.save_dialog_default(crate::dialog::FileKind::Document)))?;
+    Ok(crate::dialog::pick_save_path(&crate::dialog::TauriDialog(app.clone()), &default, include_document))
+}
+
+/// Starts rendering the active artboard or the selection to `path` as PNG, JPEG, WebP or AVIF.
+/// The format comes from the extension. Returns the job id; its payload is a
+/// `SliceExportReportDto`. The document path and the unsaved-changes flag do not change.
+#[tauri::command]
+#[specta::specta]
+pub fn export_image(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+    options: crate::core::slices::ImageExportOptionsDto,
+) -> Result<u32, BridgeError> {
+    state.start_job(&app, |c| c.image_export_job(std::path::Path::new(&path), &options))
+}

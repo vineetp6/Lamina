@@ -1,3 +1,4 @@
+import { paintFrame } from "./canvas";
 import {
   commands,
   type AppearanceItemDto,
@@ -59,7 +60,7 @@ export function createAppearancePanel(): HTMLElement {
   const target = () => store.state.selection[0];
 
   const refreshCanvas = async () => {
-    await call(commands.renderFrame());
+    await paintFrame();
   };
 
   /** Loads the stack of the first selected node. */

@@ -1,3 +1,4 @@
+import { paintFrame } from "./canvas";
 import { commands, type MaskInfoDto } from "./bindings";
 import { call } from "./bridge";
 import { setBrushOnMask } from "./brush";
@@ -48,7 +49,7 @@ export function createMasksPanel(): HTMLElement {
   const target = () => store.state.selection[0];
 
   const redraw = async () => {
-    await call(commands.renderFrame());
+    await paintFrame();
   };
 
   const refresh = async () => {

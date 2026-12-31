@@ -3,6 +3,7 @@
 use tauri::{AppHandle, State};
 
 use super::AppState;
+use crate::core::raster::ImportedImageDto;
 use crate::dto::NodeIdDto;
 use crate::error::BridgeError;
 
@@ -13,20 +14,20 @@ pub fn import_image(app: AppHandle, state: State<'_, AppState>, path: String) ->
     state.with_core(&app, |c| c.import_image(&path))
 }
 
-/// Shows the native Open dialog for images and imports the chosen file. Returns `null` when
+/// Shows the native Open dialog for images (PNG, JPEG, WebP), imports the chosen file and selects\r\n/// the new layer. Returns `null` when
 /// cancelled.
 #[tauri::command]
 #[specta::specta]
-pub async fn import_image_dialog(app: AppHandle, state: State<'_, AppState>) -> Result<Option<NodeIdDto>, BridgeError> {
+pub async fn import_image_dialog(app: AppHandle, state: State<'_, AppState>) -> Result<Option<ImportedImageDto>, BridgeError> {
     use tauri_plugin_dialog::DialogExt as _;
     let picked = app
         .dialog()
         .file()
-        .add_filter("Images", &["png", "jpg", "jpeg", "webp"])
+        .add_filter("Images (PNG, JPEG, WebP)", &["png", "jpg", "jpeg", "webp"])
         .blocking_pick_file()
         .and_then(|f| f.into_path().ok());
     match picked {
-        Some(p) => state.with_core(&app, |c| c.import_image(&p.to_string_lossy())).map(Some),
+        Some(p) => state.with_core(&app, |c| c.import_image_report(&p.to_string_lossy())).map(Some),
         None => Ok(None),
     }
 }

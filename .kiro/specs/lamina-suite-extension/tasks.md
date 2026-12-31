@@ -338,6 +338,22 @@ Work proceeds in the order of the six-phase plan. Each phase ends with a checkpo
     - Ensure all tests pass, ask the user if questions arise.
 
 
+- [x] 8. Post-release fixes found by running the app
+  - [x] 8.1 Make the editor viewport actually show the document
+    - The main window renders to a wgpu surface on the window, but the WebView2 covers it, so the canvas stays black and imported images, artboards and shapes are invisible. Render the editor viewport offscreen (as Play Mode and the view effects already do) and paint the frames on a canvas in the page
+    - Keep pan, zoom, rulers, overlays and the pixel grid working; render at devicePixelRatio; coalesce frames so dragging stays smooth
+    - Fix the status bar showing "No document" while the title shows "Untitled"
+    - _Requirements: 1.1, 1.2, 1.3, 1.5_
+  - [x] 8.2 Save As and export for all image formats
+    - Save As offers .lamina plus PNG, JPG, WebP, AVIF and SVG (and PDF), choosing the export path from the file extension in the dialog; image formats export the active artboard (or the selection) at a chosen scale using the existing slice exporter
+    - Import image must show the result on canvas (fit to the artboard or viewport) and select the new layer
+    - _Requirements: 4.1, 4.2, 56.1_
+  - [x] 8.3 Clean up the right-hand panels and swatch list
+    - Opening a document or importing an image must not add duplicate "Lamina Lab ..." global swatches; the swatch list should only show the document's own swatches, with the built-in books listed separately
+    - Fix the cramped panel layout (names wrapping in narrow columns, horizontal scrollbar), make panels collapsible, and show only the panels that belong to the active workspace (Layout currently shows Vector-workspace swatch panels)
+    - _Requirements: 7.2, 21.1, 21.2_
+  - [x] 8.4 Checkpoint: post-release fixes
+    - Ensure all tests pass, ask the user if questions arise.
 ## Task Dependency Graph
 
 ```json
@@ -372,7 +388,9 @@ Work proceeds in the order of the six-phase plan. Each phase ends with a checkpo
     { "id": 26, "tasks": ["7.1", "7.7", "7.9", "7.14"] },
     { "id": 27, "tasks": ["7.2", "7.3", "7.4", "7.5", "7.8", "7.10", "7.11", "7.12", "7.15"] },
     { "id": 28, "tasks": ["7.6", "7.13", "7.16"] },
-    { "id": 29, "tasks": ["7.17"] }
+    { "id": 29, "tasks": ["7.17"] },
+    { "id": 30, "tasks": ["8.1", "8.2", "8.3"] },
+    { "id": 31, "tasks": ["8.4"] }
   ]
 }
 ```
@@ -384,4 +402,5 @@ Work proceeds in the order of the six-phase plan. Each phase ends with a checkpo
 - Checkpoint tasks (1.11, 2.11, 3.17, 4.19, 5.14, 6.12, 7.17) mark the end of each phase and are run after the tasks that precede them.
 - Headless crates must not depend on wgpu or Tauri. Only `lamina-render` uses wgpu and only `lamina-app` uses Tauri.
 - Optional provider interfaces (`SyncProvider`, `Inpainter`, `FileDialog`) must default to a working "none" implementation so the app runs with no network or cloud service.
+
 

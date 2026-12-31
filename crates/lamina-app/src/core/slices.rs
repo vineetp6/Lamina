@@ -12,11 +12,11 @@ use std::path::{Path, PathBuf};
 use lamina_doc::jobs::{JobContext, JobError, JobOutput};
 use lamina_doc::slice_cmd::{AddSlice, EditSlice, RemoveSlice};
 use lamina_export::animation::{export_animation, AnimationFormat};
-use lamina_export::slices::{export_slices, ResolvedSlice, SliceError, SliceRasterizer, SvgRasterizer};
+use lamina_export::slices::{export_slices, render_output, ResolvedSlice, SliceError, SliceRasterizer, SvgRasterizer};
 use lamina_render::{OffscreenRenderer, SceneBuilder};
 use lamina_scene::kurbo::{Rect, Shape as _};
 use lamina_scene::{
-    output_size, DocumentModel, NodeKind, SceneGraph, Slice, SliceFormat, SliceId, SliceOutput, SliceScale, SliceSource,
+    output_size, DocumentModel, NodeId, NodeKind, SceneGraph, Slice, SliceFormat, SliceId, SliceOutput, SliceScale, SliceSource,
 };
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -26,6 +26,7 @@ use super::raster::{attach_raster_to, SharedRaster};
 use super::smartcontainer::attach_mockups_to;
 use super::AppCore;
 use crate::dto::{node_id_in, node_id_out, NodeIdDto};
+use crate::dialog::SaveFormatDto;
 use crate::error::BridgeError;
 
 type Result<T> = std::result::Result<T, BridgeError>;
@@ -221,6 +222,50 @@ impl SliceRasterizer for AutoRaster<'_> {
     }
 }
 
+/// What the Save As image export draws.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum ImageScopeDto {
+    /// The artboard that holds the selection, or the first artboard when nothing is selected.
+    Artboard,
+    /// The combined bounds of the selected nodes.
+    Selection,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum ImageBackgroundDto {
+    White,
+    Transparent,
+}
+
+/// Options of an image export from Save As or Export. The format comes from the file extension.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Type)]
+pub struct ImageExportOptionsDto {
+    /// 1, 2 or 3 times the artboard size.
+    pub scale: SliceScaleDto,
+    /// JPEG and AVIF quality, 1 to 100. Ignored by PNG and WebP.
+    pub quality: u8,
+    pub background: ImageBackgroundDto,
+    pub scope: ImageScopeDto,
+}
+
+/// Draws over an opaque white page.
+struct OnWhite<'a, 'b>(&'a mut AutoRaster<'b>);
+
+impl SliceRasterizer for OnWhite<'_, '_> {
+    fn render(&mut self, region: Rect, width: u32, height: u32) -> std::result::Result<Vec<u8>, String> {
+        let mut px = self.0.render(region, width, height)?;
+        #[allow(clippy::chunks_exact_to_as_chunks)]
+        for p in px.chunks_exact_mut(4) {
+            let a = u32::from(p[3]);
+            for c in &mut p[..3] {
+                *c = ((u32::from(*c) * a + 255 * (255 - a) + 127) / 255) as u8;
+            }
+            p[3] = 255;
+        }
+        Ok(px)
+    }
+}
+
 fn slice_job_err(e: SliceError) -> JobError {
     match e {
         SliceError::Cancelled => JobError::Cancelled,
@@ -313,6 +358,67 @@ impl AppCore {
         }
     }
 
+    /// The world rectangle an image export draws, or an error saying what is missing.
+    fn image_export_source(&self, scope: ImageScopeDto) -> Result<SliceSource> {
+        let g = &self.doc.graph;
+        let selected = self.select.selection().to_vec();
+        match scope {
+            ImageScopeDto::Selection => {
+                let r = selected
+                    .iter()
+                    .filter_map(|id| lamina_editor::select::node_bounds(g, *id))
+                    .reduce(|a, b| a.union(b))
+                    .filter(|r| r.width() > 0.0 && r.height() > 0.0)
+                    .ok_or_else(|| BridgeError::invalid("select something with a visible area to export the selection"))?;
+                Ok(SliceSource::Rect { x: r.x0, y: r.y0, width: r.width(), height: r.height() })
+            }
+            ImageScopeDto::Artboard => {
+                let is_board = |id: NodeId| matches!(g.get(id).map(|n| &n.kind), Some(NodeKind::Artboard { .. }));
+                let from_selection = selected.first().and_then(|first| {
+                    let mut cur = Some(*first);
+                    while let Some(id) = cur {
+                        if is_board(id) {
+                            return Some(id);
+                        }
+                        cur = g.get(id).and_then(|n| n.parent);
+                    }
+                    None
+                });
+                let board = from_selection
+                    .or_else(|| g.get(g.root()).and_then(|r| r.children.iter().copied().find(|c| is_board(*c))))
+                    .ok_or_else(|| BridgeError::invalid("the document has no artboard to export"))?;
+                Ok(SliceSource::Node(board))
+            }
+        }
+    }
+
+    /// Renders the active artboard or the selection with the slice exporter and writes it to
+    /// `dest` (PNG, JPEG, WebP or AVIF by extension) in the background. This is an export: the
+    /// document path and the dirty flag stay as they are. The payload is a
+    /// [`SliceExportReportDto`] with one file.
+    pub fn image_export_job(&mut self, dest: &Path, options: &ImageExportOptionsDto) -> Result<u32> {
+        let format = match SaveFormatDto::from_path(dest) {
+            Some(SaveFormatDto::Png) => SliceFormat::Png,
+            Some(SaveFormatDto::Jpeg) => SliceFormat::Jpg { quality: options.quality.clamp(1, 100) },
+            Some(SaveFormatDto::WebP) => SliceFormat::WebP { lossless: true, quality: 100 },
+            Some(SaveFormatDto::Avif) => SliceFormat::Avif { quality: options.quality.clamp(1, 100) },
+            _ => return Err(BridgeError::invalid("the file name must end in .png, .jpg, .jpeg, .webp or .avif")),
+        };
+        let scale = match options.scale {
+            SliceScaleDto::X1 => SliceScale::X1,
+            SliceScaleDto::X2 => SliceScale::X2,
+            SliceScaleDto::X3 => SliceScale::X3,
+            _ => return Err(BridgeError::invalid("the scale must be 1x, 2x or 3x")),
+        };
+        let source = self.image_export_source(options.scope)?;
+        let output = SliceOutput { scale, format, suffix: String::new() };
+        let model = self.job_model_snapshot();
+        let white = options.background == ImageBackgroundDto::White;
+        let dest = dest.to_path_buf();
+        let raster: SharedRaster = self.raster.clone();
+        Ok(self.start_job("Export image", move |ctx| run_image_export(ctx, &model, source, output, white, &dest, &raster)))
+    }
+
     /// File name offered for the animation export.
     pub fn animation_default_path(&self, format: AnimationFormatDto) -> PathBuf {
         let f: AnimationFormat = format.into();
@@ -388,6 +494,61 @@ fn run_slice_export(
             .into_iter()
             .map(|f| SliceFileDto { slice: f.slice, path: f.path, width: f.width, height: f.height, bytes: f.bytes as f64 })
             .collect(),
+        renderer,
+        warnings: auto.warnings,
+    };
+    Ok(JobOutput::payload(serde_json::to_string(&out).map_err(|e| JobError::failed(e.to_string()))?))
+}
+
+/// The worker side of a Save As image export.
+fn run_image_export(
+    ctx: &JobContext,
+    model: &DocumentModel,
+    source: SliceSource,
+    output: SliceOutput,
+    white: bool,
+    dest: &Path,
+    raster: &SharedRaster,
+) -> std::result::Result<JobOutput, JobError> {
+    ctx.check()?;
+    let flat = lamina_system::flatten::flatten_for_export(model);
+    let graph = &flat.as_ref().unwrap_or(model).graph;
+    let region = slice_region(graph, &source)
+        .filter(|r| r.width() > 0.0 && r.height() > 0.0)
+        .ok_or_else(|| JobError::failed("the area to export is empty"))?;
+    let name = dest.file_stem().map_or_else(|| "image".to_string(), |s| s.to_string_lossy().into_owned());
+    let resolved = ResolvedSlice { slice: Slice { id: SliceId(0), name, source, outputs: vec![output.clone()] }, region };
+    ctx.progress(0.1, "Preparing renderer");
+    let mut builder = SceneBuilder::new();
+    builder.set_text_styles(model.styles.clone());
+    attach_raster_to(&mut builder, raster);
+    attach_mockups_to(&mut builder, raster);
+    let gpu = OffscreenRenderer::try_new();
+    let adapter = gpu.as_ref().map(|g| g.adapter_name().to_string());
+    let mut auto = AutoRaster { gpu, builder, graph, gpu_used: false, cpu_used: false, warnings: Vec::new() };
+    if auto.gpu.is_none() {
+        auto.warnings.push("No GPU adapter is available; the CPU renderer drew the image. Raster layers, smart containers, tables and effects are not drawn.".into());
+    }
+    ctx.progress(0.3, "Rendering");
+    let (bytes, width, height) = if white {
+        render_output(&mut OnWhite(&mut auto), &resolved, &output)
+    } else {
+        render_output(&mut auto, &resolved, &output)
+    }
+    .map_err(slice_job_err)?;
+    if !ctx.step(0.9, "Writing") {
+        return Err(JobError::Cancelled);
+    }
+    lamina_export::write_atomic(dest, &bytes).map_err(|e| JobError::failed(format!("could not write {}: {e}", dest.display())))?;
+    let renderer = match (auto.gpu_used, auto.cpu_used) {
+        (true, false) => format!("GPU ({})", adapter.unwrap_or_default()),
+        (true, true) => format!("GPU ({}) and CPU", adapter.unwrap_or_default()),
+        _ => "CPU".to_string(),
+    };
+    let file = SliceFileDto { slice: resolved.slice.name, path: dest.to_string_lossy().into_owned(), width, height, bytes: bytes.len() as f64 };
+    let out = SliceExportReportDto {
+        folder: dest.parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
+        files: vec![file],
         renderer,
         warnings: auto.warnings,
     };
@@ -499,6 +660,65 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    fn board_size(c: &AppCore) -> (u32, u32) {
+        let s = c.document().graph.iter().find_map(|n| if let NodeKind::Artboard { size } = &n.kind { Some(*size) } else { None }).unwrap();
+        (s.width as u32, s.height as u32)
+    }
+
+    fn image_opts(scale: SliceScaleDto, background: ImageBackgroundDto) -> ImageExportOptionsDto {
+        ImageExportOptionsDto { scale, quality: 90, background, scope: ImageScopeDto::Artboard }
+    }
+
+    #[test]
+    fn image_export_matches_artboard_size_times_scale_and_is_not_a_save() {
+        let _gpu = crate::gpu_guard::force_cpu();
+        let mut c = AppCore::new();
+        let dir = temp("image");
+        let saved = dir.join("doc.lamina");
+        c.save_document(Some(&saved.to_string_lossy())).unwrap();
+        let (path_before, dirty_before) = (c.current_path().map(Path::to_path_buf), c.is_dirty());
+        let (bw, bh) = board_size(&c);
+        for (ext, scale, k, bg) in [
+            ("png", SliceScaleDto::X1, 1, ImageBackgroundDto::Transparent),
+            ("png", SliceScaleDto::X2, 2, ImageBackgroundDto::White),
+            ("jpg", SliceScaleDto::X1, 1, ImageBackgroundDto::White),
+            ("jpeg", SliceScaleDto::X1, 1, ImageBackgroundDto::White),
+            ("webp", SliceScaleDto::X1, 1, ImageBackgroundDto::Transparent),
+        ] {
+            let dest = dir.join(format!("out-{k}.{ext}"));
+            let id = c.image_export_job(&dest, &image_opts(scale, bg)).unwrap();
+            let info = c.jobs_wait(id, T).unwrap();
+            assert_eq!(info.state, JobStateDto::Done, "{ext}: {:?}", info.error);
+            let img = image::open(&dest).unwrap();
+            assert_eq!((img.width(), img.height()), (bw * k, bh * k), "{ext} x{k}");
+            if bg == ImageBackgroundDto::White {
+                assert_eq!(img.to_rgba8().get_pixel(0, 0)[3], 255);
+            }
+        }
+        assert_eq!(c.current_path().map(Path::to_path_buf), path_before);
+        assert_eq!(c.is_dirty(), dirty_before);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn image_export_rejects_bad_requests_and_leaves_files_unchanged() {
+        let _gpu = crate::gpu_guard::force_cpu();
+        let mut c = AppCore::new();
+        let dir = temp("image-bad");
+        let opts = image_opts(SliceScaleDto::X1, ImageBackgroundDto::White);
+        assert!(c.image_export_job(&dir.join("a.svg"), &opts).is_err(), "not an image format");
+        assert!(c.image_export_job(&dir.join("a.png"), &ImageExportOptionsDto { scale: SliceScaleDto::Dpi(144.0), ..opts }).is_err());
+        assert!(c.image_export_job(&dir.join("a.png"), &ImageExportOptionsDto { scope: ImageScopeDto::Selection, ..opts }).is_err(), "nothing selected");
+        // The destination is a folder holding a file: the write fails and the file stays.
+        let blocked = dir.join("taken.png");
+        std::fs::create_dir_all(&blocked).unwrap();
+        std::fs::write(blocked.join("keep"), "keep").unwrap();
+        let id = c.image_export_job(&blocked, &opts).unwrap();
+        assert_eq!(c.jobs_wait(id, T).unwrap().state, JobStateDto::Failed);
+        assert_eq!(std::fs::read_to_string(blocked.join("keep")).unwrap(), "keep");
+        assert!(!c.is_dirty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
     #[test]
     fn animation_job_writes_css_and_json() {
         let mut c = AppCore::new();

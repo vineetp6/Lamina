@@ -1,3 +1,4 @@
+import { paintFrame } from "./canvas";
 import { commands, type AdjustmentDto } from "./bindings";
 import { call } from "./bridge";
 import { el, hexToRgb, rgbaToHex } from "./dom";
@@ -104,7 +105,7 @@ export function createAdjustmentsPanel(): HTMLElement {
     await Promise.resolve();
     if (mine !== pending || id === undefined || !params) return;
     await call(commands.adjustmentSet(id, params));
-    await call(commands.renderFrame());
+    await paintFrame();
   };
 
   const curvesEditor = (p: Extract<AdjustmentDto, { type: "Curves" }>): HTMLElement => {
@@ -291,7 +292,7 @@ export function createAdjustmentsPanel(): HTMLElement {
     const node = await call(commands.adjustmentCreate(type.value, def));
     if (node === undefined) return;
     await load(node);
-    await call(commands.renderFrame());
+    await paintFrame();
   };
 
   importCube.onclick = async () => {
@@ -299,7 +300,7 @@ export function createAdjustmentsPanel(): HTMLElement {
     const node = await call(commands.adjustmentImportCubeDialog(target ?? null));
     if (node === undefined || node === null) return;
     await load(node);
-    await call(commands.renderFrame());
+    await paintFrame();
   };
 
   // Selecting an adjustment layer loads it. Other nodes are ignored without an error toast.

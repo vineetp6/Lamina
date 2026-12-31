@@ -1,3 +1,4 @@
+import { paintFrame } from "./canvas";
 import { commands, type LayerKindDto } from "./bindings";
 import { call } from "./bridge";
 import { el } from "./dom";
@@ -40,7 +41,7 @@ export function createLayersPanel(): HTMLElement {
       vis.addEventListener("click", async (e) => {
         e.stopPropagation();
         await call(commands.setNodeProperty(row.id, { kind: "Visible", value: !row.visible }));
-        await call(commands.renderFrame());
+        await paintFrame();
       });
       const lock = el("button", "icon-btn", row.locked ? "🔒" : "🔓");
       lock.title = row.locked ? "Unlock" : "Lock";

@@ -5,9 +5,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
-use lamina_render::{FrameStatus, RenderError, Renderer};
+use lamina_render::Renderer;
 use tauri::{AppHandle, Manager as _, State, Window};
 
+use crate::core::frame::FrameDto;
 use crate::core::AppCore;
 use crate::dialog::{FileDialog as _, FileKind, TauriDialog};
 use crate::dto::{
@@ -152,20 +153,6 @@ impl AppState {
     pub fn set_recovery_dir(&self, dir: std::path::PathBuf) {
         if let Ok(mut core) = self.core.lock() {
             core.set_recovery_dir(dir);
-        }
-    }
-
-    fn take_renderer(&self) -> Result<Renderer, BridgeError> {
-        self.renderer
-            .lock()
-            .map_err(|_| poisoned())?
-            .take()
-            .ok_or_else(|| BridgeError::new(ErrorCode::Render, "the render surface is not attached"))
-    }
-
-    fn put_renderer(&self, r: Renderer) {
-        if let Ok(mut slot) = self.renderer.lock() {
-            *slot = Some(r);
         }
     }
 }
@@ -473,43 +460,27 @@ pub async fn attach_surface(app: AppHandle, state: State<'_, AppState>, window: 
     })
 }
 
-/// Draws one frame. A lost device is recreated, with the software fallback if needed.
+/// Draws the editor viewport offscreen (GPU, or the CPU rasteriser without an adapter) and
+/// returns the RGBA pixels for the page to paint. Async so the draw runs off the main thread.
 #[tauri::command]
 #[specta::specta]
-pub async fn render_frame(app: AppHandle, state: State<'_, AppState>) -> Result<(), BridgeError> {
-    let mut renderer = state.take_renderer()?;
-    let outcome = draw(&state, &mut renderer).await;
-    let notices = renderer.take_notices();
-    state.put_renderer(renderer);
-    if !notices.is_empty() {
-        state.with_core(&app, |c| {
-            for n in notices {
-                c.notice(NotificationLevel::Warning, n.message());
-            }
-            Ok(())
-        })?;
-    }
-    outcome
+pub async fn render_frame(app: AppHandle, state: State<'_, AppState>) -> Result<FrameDto, BridgeError> {
+    state.with_core(&app, |c| c.render_frame_dto())
 }
 
-async fn draw(state: &AppState, renderer: &mut Renderer) -> Result<(), BridgeError> {
-    if renderer.is_device_lost() {
-        renderer.recreate().await?;
-    }
-    let result = {
-        let mut core = state.core.lock().map_err(|_| poisoned())?;
-        core.render_frame(renderer)
-    };
-    match result {
-        Ok(FrameStatus::Presented | FrameStatus::Skipped) => Ok(()),
-        Err(RenderError::DeviceLost) => {
-            renderer.recreate().await?;
-            Ok(())
-        }
-        Err(e) => Err(e.into()),
-    }
+/// Sets the device pixel ratio that frames are drawn at.
+#[tauri::command]
+#[specta::specta]
+pub fn set_frame_scale(app: AppHandle, state: State<'_, AppState>, scale: f64) -> Result<(), BridgeError> {
+    state.with_core(&app, |c| c.set_frame_scale(scale))
 }
 
+/// Zooms and pans so all Artboards fit the viewport. Returns the new viewport.
+#[tauri::command]
+#[specta::specta]
+pub fn fit_view(app: AppHandle, state: State<'_, AppState>) -> Result<ViewportDto, BridgeError> {
+    state.with_core(&app, |c| Ok(c.fit_view()))
+}
 /// The active Workspace (persisted across launches).
 #[tauri::command]
 #[specta::specta]

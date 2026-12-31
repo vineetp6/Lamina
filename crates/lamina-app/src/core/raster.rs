@@ -10,12 +10,15 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
+
 use lamina_doc::import_raster;
 use lamina_format::{Extras, MemBlobStore};
 use lamina_raster::{channel_view, decode_image, source_mime, ChannelVisibility, TileKey, TiledImage, TILE_SIZE};
 use lamina_render::{RasterTileSource, TilePixels};
 use lamina_scene::kurbo::Affine;
 use lamina_scene::{BlobRef, NodeKind, TileMeta};
+use serde::{Deserialize, Serialize};
+use specta::Type;
 
 use super::{file_stem, AppCore};
 use crate::dto::{node_id_out, NodeIdDto};
@@ -33,6 +36,22 @@ pub struct RasterShared {
 }
 
 pub type SharedRaster = Arc<Mutex<RasterShared>>;
+
+/// What an image import added.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Type)]
+pub struct ImportedImageDto {
+    /// The new raster layer, now the selection.
+    pub id: NodeIdDto,
+    /// Layer name: the file name without its extension.
+    pub name: String,
+    /// File name with its extension, for messages.
+    pub file_name: String,
+    /// Pixel size of the file.
+    pub width: u32,
+    pub height: u32,
+    /// Scale applied to fit the artboard; 1 when the image already fits.
+    pub scale: f64,
+}
 
 impl RasterShared {
     fn new() -> std::result::Result<Self, lamina_format::FormatError> {
@@ -169,6 +188,13 @@ impl AppCore {
     /// Imports a PNG, JPEG or WebP file as a raster layer at the top-left of the first
     /// artboard, scaled down to fit it when larger. Returns the new layer.
     pub fn import_image(&mut self, path: &str) -> Result<NodeIdDto> {
+        self.import_image_report(path).map(|r| r.id)
+    }
+
+    /// Same as [`import_image`](Self::import_image), and also selects the new layer and says
+    /// what was imported. The layer, its scale and the selection are one history step: undo
+    /// removes the layer.
+    pub fn import_image_report(&mut self, path: &str) -> Result<ImportedImageDto> {
         let path = Path::new(path);
         let bytes = std::fs::read(path).map_err(|e| invalid_file(e, path))?;
         let image = decode_image(&bytes).map_err(|e| BridgeError::invalid(e.to_string()))?;
@@ -198,11 +224,15 @@ impl AppCore {
         let name = Some(file_stem(path)).filter(|s| !s.is_empty()).unwrap_or_else(|| "Image".into());
         let meta = TileMeta { width: w, height: h, tile_size: TILE_SIZE };
         let before = self.marker();
-        let result = self.doc.execute(Box::new(import_raster(parent, index, name, BlobRef(id), meta, Affine::scale(fit))));
+        let result = self.doc.execute(Box::new(import_raster(parent, index, name.clone(), BlobRef(id), meta, Affine::scale(fit))));
         self.after_edit(before);
         result?;
         let layer = self.doc.graph.get(parent).and_then(|n| n.children.get(index).copied());
-        node_id_out(layer.ok_or_else(|| BridgeError::internal("raster layer was not inserted"))?)
+        let layer = layer.ok_or_else(|| BridgeError::internal("raster layer was not inserted"))?;
+        let id = node_id_out(layer)?;
+        self.select_nodes(&[id])?;
+        let file_name = path.file_name().map_or_else(|| name.clone(), |f| f.to_string_lossy().into_owned());
+        Ok(ImportedImageDto { id, name, file_name, width: w, height: h, scale: fit })
     }
 }
 
@@ -219,6 +249,23 @@ mod tests {
         let p = std::env::temp_dir().join(format!("lamina-app-raster-{}-{name}.png", std::process::id()));
         std::fs::write(&p, out).unwrap();
         p
+    }
+
+    #[test]
+    fn import_selects_the_layer_names_it_after_the_file_and_reports_the_size() {
+        let mut c = AppCore::new();
+        let p = write_png("photo", 3000, 1500);
+        let r = c.import_image_report(p.to_str().unwrap()).unwrap();
+        assert_eq!((r.width, r.height), (3000, 1500));
+        assert!(r.name.contains("photo") && r.file_name.ends_with("photo.png"), "{r:?}");
+        assert!((r.scale - 0.64).abs() < 1e-9);
+        assert_eq!(c.select.selection(), [node_id_in(r.id)]);
+        assert_eq!(c.doc.graph.get(node_id_in(r.id)).unwrap().name, r.name);
+        assert!(c.undo_any().unwrap());
+        assert!(c.doc.graph.get(node_id_in(r.id)).is_none());
+        let bad = std::env::temp_dir().join(format!("lamina-app-raster-{}-bad.png", std::process::id()));
+        std::fs::write(&bad, b"not an image").unwrap();
+        assert!(!c.import_image_report(bad.to_str().unwrap()).unwrap_err().message.is_empty());
     }
 
     #[test]

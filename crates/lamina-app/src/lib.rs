@@ -18,6 +18,43 @@ pub mod prefs;
 pub mod smart;
 pub mod warpgrid;
 
+/// Test helper: tests that read or change `LAMINA_NO_GPU` or create a GPU device take this lock,
+/// so the process-wide variable cannot flip while another test is rendering.
+#[cfg(test)]
+pub(crate) mod gpu_guard {
+    use std::sync::{Mutex, MutexGuard};
+
+    static LOCK: Mutex<()> = Mutex::new(());
+
+    /// Holds the lock; restores `LAMINA_NO_GPU` to its earlier value when dropped.
+    pub(crate) struct GpuGuard {
+        _lock: MutexGuard<'static, ()>,
+        previous: Option<std::ffi::OsString>,
+    }
+
+    /// Takes the lock and leaves `LAMINA_NO_GPU` as it is.
+    pub(crate) fn lock() -> GpuGuard {
+        let lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        GpuGuard { _lock: lock, previous: std::env::var_os("LAMINA_NO_GPU") }
+    }
+
+    /// Takes the lock and forces the CPU path until the guard drops.
+    pub(crate) fn force_cpu() -> GpuGuard {
+        let g = lock();
+        std::env::set_var("LAMINA_NO_GPU", "1");
+        g
+    }
+
+    impl Drop for GpuGuard {
+        fn drop(&mut self) {
+            match &self.previous {
+                Some(v) => std::env::set_var("LAMINA_NO_GPU", v),
+                None => std::env::remove_var("LAMINA_NO_GPU"),
+            }
+        }
+    }
+}
+
 use specta_typescript::Typescript;
 use tauri_specta::{collect_commands, collect_events, Builder};
 
@@ -63,6 +100,8 @@ pub fn bridge_builder() -> Builder<tauri::Wry> {
             commands::export_svg,
             commands::attach_surface,
             commands::render_frame,
+            commands::set_frame_scale,
+            commands::fit_view,
             commands::get_workspace,
             commands::set_workspace,
             commands::warp_preset,
@@ -212,6 +251,8 @@ pub fn bridge_builder() -> Builder<tauri::Wry> {
             commands::pdfexport::export_pdf,
             commands::pdfexport::export_pdf_dialog,
             commands::slices::slices_list,
+            commands::slices::save_as_pick_dialog,
+            commands::slices::export_image,
             commands::slices::slice_add,
             commands::slices::slice_edit,
             commands::slices::slice_remove,

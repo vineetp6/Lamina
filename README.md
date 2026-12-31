@@ -2,7 +2,7 @@
 
 Lamina is a desktop vector-graphics editor. It has a Rust core, a GPU renderer built on Vello and wgpu, and a TypeScript user interface hosted in a Tauri 2 window.
 
-> **Status: Phase 6 (prototyping, accessibility, colour management, inspect and export), version 0.1.0.** The Rust crates, tests and UI code for Phases 1 to 6 are written. The Rust workspace tests pass (1,010 tests), clippy is clean and the UI builds. **Nothing has been run in a live window**: the desktop app, the GPU surface and every UI panel are untested by hand. See [Known limitations](#known-limitations) before you rely on it.
+> **Status: Phase 6 (prototyping, accessibility, colour management, inspect and export), version 0.1.0.** The Rust crates, tests and UI code for Phases 1 to 6 are written. The Rust workspace tests pass (1,018 tests), clippy is clean and the UI builds. **Nothing has been run in a live window**: the desktop app, the GPU surface and every UI panel are untested by hand. See [Known limitations](#known-limitations) before you rely on it.
 
 ## Contents
 
@@ -52,7 +52,7 @@ Lamina is a desktop vector-graphics editor. It has a Rust core, a GPU renderer b
 - **Scene model:** artboards, groups and vector paths in one scene graph, with fill and stroke styles, visibility and locking.
 - **Undo and redo:** every edit is a command, and one gesture is one undo step.
 - **Snapping:** whole-pixel grid, guides and anchors, with a 6-pixel screen threshold.
-- **Rendering:** Vello on wgpu, with culling, a pixel grid at 800% zoom and above, and rulers. If the GPU device is lost, the renderer recreates it, falling back to a software adapter if needed.
+- **Rendering:** Vello on wgpu, with culling, a pixel grid at 800% zoom and above, and rulers. The editor draws each frame offscreen and the page paints the returned pixels on a `<canvas>`; there is no window surface under the web view. Without a GPU adapter, or with `LAMINA_NO_GPU` set, frames use a CPU path that does not draw raster layers, smart containers, tables, effects, overlays or the pixel grid. If the GPU device is lost, the renderer recreates it, falling back to a software adapter if needed.
 - **Files:** the `.lamina` container is a SQLite database. Saves are atomic, with a 30-second autosave recovery file.
 - **SVG export:** per artboard, with minify, decimal precision (0 to 6) and pixel-snap options.
 
@@ -278,6 +278,8 @@ New, Open, Save, Undo, Redo, Export SVG, tool buttons, and a pixel-grid toggle.
 | Ctrl+O | Open document |
 | Ctrl+S | Save |
 | Ctrl+Shift+S | Save as |
+| Ctrl+0 | Fit all Artboards in the view |
+| Ctrl+1 | Zoom to 100% |
 | Ctrl+Z | Undo |
 | Ctrl+Shift+Z or Ctrl+Y | Redo |
 | Ctrl+Shift+E | Export SVG |
@@ -294,6 +296,7 @@ On macOS and Linux, use Cmd or Ctrl as appropriate. Shortcuts are ignored while 
 - **Zoom:** Ctrl (or Cmd) + mouse wheel, anchored at the pointer. Range is 1% to 25,600%.
 - **Scroll:** mouse wheel.
 - **Pan:** middle mouse button drag, or Space + drag.
+- **Fit and 100%:** Ctrl+0 fits all Artboards, Ctrl+1 sets zoom to 100%.
 - **Pixel grid:** appears at 800% zoom and above when the toggle is on.
 - **Guides:** drag from a ruler into the canvas. Double-click a guide to remove it.
 
@@ -308,6 +311,12 @@ On macOS and Linux, use Cmd or Ctrl as appropriate. Shortcuts are ignored while 
 ### Saving and opening files
 
 Open, Save As and Export use native file dialogs.
+
+**Save As formats:** `.lamina` (the document), PNG, JPEG, WebP (lossless only), AVIF, SVG and PDF. Only `.lamina` changes the document path and clears the unsaved state. An image, SVG or PDF is an export: the file is written, but the document keeps its path and its unsaved state.
+
+### Panels and layout
+
+The side panels are collapsible. Layers and Properties start open and the rest start collapsed. The state is remembered between launches. Click a panel title to open or close it. **Reset layout**, at the bottom of the side column, restores the default open and closed state.
 
 If the app closes before you save, it offers to restore the autosave recovery file on the next launch.
 
@@ -348,11 +357,13 @@ npm run typecheck
 npm run build
 ```
 
-Test counts at the last full run (1,010 in total, all passing): `lamina-a11y` 20, `lamina-app` 155, `lamina-color` 33, `lamina-doc` 137, `lamina-editor` 65, `lamina-export` 27 unit plus 8 open-format tests, `lamina-format` 26, `lamina-geom` 98, `lamina-inspect` 11 unit plus 11 snippet tests, `lamina-layout` 30, `lamina-prepress` 14, `lamina-proto` 41, `lamina-raster` 97, `lamina-render` 81 unit plus 5 golden-image and 5 golden-compositing tests, `lamina-scene` 34, `lamina-svg` 15, `lamina-system` 17 unit plus 8 component and 16 token tests, `lamina-text` 35 unit plus 21 layout tests. `cargo clippy --workspace --all-targets -- -D warnings` and `npm run build` in `ui/` are clean.
+Test counts at the last full run (1,018 in total, all passing): `lamina-a11y` 20, `lamina-app` 163, `lamina-color` 33, `lamina-doc` 137, `lamina-editor` 65, `lamina-export` 27 unit plus 8 open-format tests, `lamina-format` 26, `lamina-geom` 98, `lamina-inspect` 11 unit plus 11 snippet tests, `lamina-layout` 30, `lamina-prepress` 14, `lamina-proto` 41, `lamina-raster` 97, `lamina-render` 81 unit plus 5 golden-image and 5 golden-compositing tests, `lamina-scene` 34, `lamina-svg` 15, `lamina-system` 17 unit plus 8 component and 16 token tests, `lamina-text` 35 unit plus 21 layout tests. `cargo clippy --workspace --all-targets -- -D warnings` and `npm run build` in `ui/` are clean.
 
 Notes:
 
 - The golden-image tests compare Vello output with `resvg` rendering of the exported SVG. They need a wgpu adapter and print `SKIPPED: no wgpu adapter available` when none exists.
+- **`LAMINA_NO_GPU`:** set this environment variable (any value) to skip GPU device creation, so rendering, export and Play Mode use the CPU paths and GPU-only tests skip. CI sets it, because GitHub runners have no GPU. To run the same way locally: `$env:LAMINA_NO_GPU = "1"; cargo test --workspace`. Run once without it to check the real GPU path.
+- Tests in `lamina-app` that set or depend on `LAMINA_NO_GPU` or create a GPU device take a shared lock (`gpu_guard` in `crates/lamina-app/src/lib.rs`), so the variable cannot change under a test that is rendering.
 - `lamina-app` has a test that fails if `ui/src/bindings.ts` is out of date. To regenerate the file:
 
   ```powershell
@@ -452,8 +463,11 @@ Lamina/
 
 `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests:
 
-- **Rust job** on Windows, macOS and Linux: `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings`. Linux installs the webkit, GTK and Vulkan packages that Tauri needs.
-- **UI job** on Linux with Node 22: `npm install` and `npm run typecheck`.
+CI is Windows only, because the app targets Windows 11. There is one job on `windows-latest` with `LAMINA_NO_GPU=1` set (the runners have no GPU). It uses Node 22 and runs, in order:
+
+- `npm ci` and `npm run build` in `ui/` (the Tauri build embeds `ui/dist`).
+- `cargo test --workspace`.
+- `cargo clippy --workspace --all-targets -- -D warnings`.
 
 ## Troubleshooting
 
@@ -467,13 +481,13 @@ Lamina/
 | `rustc` is older than 1.89 | Run `rustup update stable`. |
 | `specta`, `tauri-specta` or `specta-typescript` version errors | These are pinned with `=`. Do not run `cargo update` on them. Bump `specta`, `tauri-specta` and `specta-typescript` together. |
 | The bindings test fails with a stale `bindings.ts` | Regenerate it as shown under [Testing](#testing-and-quality-checks). |
-| Rendering is very slow | No GPU adapter was found, so the software fallback is in use. Update your GPU driver. |
+| Rendering is very slow, or the canvas lacks raster layers, tables or overlays | No GPU adapter was found (or `LAMINA_NO_GPU` is set), so frames are drawn on the CPU. Update your GPU driver and clear the variable. |
 | Antivirus slows or blocks the first build | Exclude the project folder and `%USERPROFILE%\.cargo` from real-time scanning. |
 
 ## Known limitations
 
 - **Not launched end to end.** The Rust and UI code compile and their tests pass. The desktop app itself, including the window surface, has not been run by hand.
-- **GPU surface.** The wgpu surface is attached to the main window under the web view and the canvas is transparent. This may need a child window.
+- **CPU fallback frames.** When no GPU adapter is available (or `LAMINA_NO_GPU` is set), the editor frame is drawn on the CPU. That path draws the canvas colour, Artboard fills and vector content only. Raster layers, smart containers, tables, effects, overlays and the pixel grid are not drawn.
 - **Packaging.** `cargo tauri build` has not been tried. The Tauri build on macOS and Linux and the CI workflow have not run yet.
 - **Raster limits.** Adjustments, masks on adjustments and filters run on the CPU per visible tile, so very large zoomed-out views of adjusted layers are slower than a GPU pass would be. Linear Burn is approximate on the GPU. Vector content is not affected by adjustment layers. Vector masks on adjustment layers are ignored.
 - **Properties panel** applies values to the whole selection and does not show the current style of the selected node.

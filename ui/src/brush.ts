@@ -1,3 +1,4 @@
+import { paintFrame } from "./canvas";
 import { commands, type BrushKindDto, type BrushSettingsDto, type BrushTipDto } from "./bindings";
 import { call } from "./bridge";
 import { el } from "./dom";
@@ -291,7 +292,7 @@ export function createBrushPanel(): { panel: HTMLElement; overlay: HTMLCanvasEle
         stroke = [];
         painting = false;
         draw();
-        if (result) await call(commands.renderFrame());
+        if (result) await paintFrame();
       }
     });
   };

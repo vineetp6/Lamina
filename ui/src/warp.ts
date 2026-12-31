@@ -1,3 +1,4 @@
+import { paintFrame } from "./canvas";
 import { commands, type PointDto, type WarpMeshDto, type WarpPresetDto } from "./bindings";
 import { call } from "./bridge";
 import { el } from "./dom";
@@ -157,7 +158,7 @@ export function createWarpPanel(): { panel: HTMLElement; overlay: HTMLCanvasElem
     const done = await applyWarp(target, mesh, expand.checked);
     if (done === undefined) return;
     reset();
-    await call(commands.renderFrame());
+    await paintFrame();
   };
 
   overlay.addEventListener("pointerdown", (e) => {

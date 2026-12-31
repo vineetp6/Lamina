@@ -1,9 +1,11 @@
+import { fitToArtboard, paintFrame } from "./canvas";
 // Document lifecycle: new, open, save, autosave timer, recovery prompt, undo/redo shortcuts
 // and error toasts (Req 4.2, 4.3, 13.1, 13.4, 13.8, 13.9, 15.5).
 import { commands, events, type DocumentInfoDto } from "./bindings";
 import { call } from "./bridge";
 import { el } from "./dom";
 import { getSlots, shellHooks } from "./hooks";
+import { exportToPick, watchSelection } from "./saveas";
 
 /** The backend writes a recovery file once this much time has passed; the tick only polls. */
 export const AUTOSAVE_POLL_MS = 1000;
@@ -149,13 +151,17 @@ export async function initLifecycle(): Promise<Lifecycle> {
 
     async newDocument() {
       if (!(await confirmDiscard())) return;
-      applyInfo(await call(commands.newDocument()));
+      const info = await call(commands.newDocument());
+      applyInfo(info);
+      if (info) await fitToArtboard();
     },
 
     async openDocument() {
       if (!(await confirmDiscard())) return;
       // The native dialog returns null when cancelled; the document then stays as it is (Req 4.3).
-      applyInfo(await call(commands.openDocumentDialog()) ?? undefined);
+      const info = (await call(commands.openDocumentDialog())) ?? undefined;
+      applyInfo(info);
+      if (info) await fitToArtboard();
     },
 
     async save() {
@@ -165,8 +171,19 @@ export async function initLifecycle(): Promise<Lifecycle> {
       return info !== undefined;
     },
 
+    /**
+     * Save As with one filter per format. `.lamina` saves the document. Every other format is an
+     * export: the file is written, the document path and the unsaved-changes flag stay as they
+     * are, and this resolves to `false` because nothing was saved.
+     */
     async saveAs() {
-      const info = await call(commands.saveDocumentDialog());
+      const pick = await call(commands.saveAsPickDialog(true));
+      if (!pick) return false;
+      if (pick.format !== "Lamina") {
+        await exportToPick(pick);
+        return false;
+      }
+      const info = await call(commands.saveDocument(pick.path));
       if (!info) return false;
       applyInfo(info);
       return true;
@@ -194,7 +211,9 @@ export async function initLifecycle(): Promise<Lifecycle> {
           ],
         );
         if (r.id === "restore") {
-          applyInfo(await call(commands.restoreRecovery(pending)));
+          const info = await call(commands.restoreRecovery(pending));
+          applyInfo(info);
+          if (info) await fitToArtboard();
           return;
         }
         await call(commands.discardPendingRecovery(candidate));
@@ -222,7 +241,7 @@ export async function initLifecycle(): Promise<Lifecycle> {
     const state = await call(p);
     if (!state) return;
     setHistory(state.can_undo, state.can_redo);
-    if (state.changed) await call(commands.renderFrame());
+    if (state.changed) await paintFrame();
   }
 
   function setHistory(canUndo: boolean, canRedo: boolean): void {
@@ -235,6 +254,7 @@ export async function initLifecycle(): Promise<Lifecycle> {
     const text = documentTitle(info?.name ?? "", dirty);
     title.textContent = text;
     document.title = `${text} - Lamina`;
+    shellHooks.titleChanged.emit(text);
   }
 
   function applyInfo(info: DocumentInfoDto | undefined): void {
@@ -245,7 +265,7 @@ export async function initLifecycle(): Promise<Lifecycle> {
     writeLastPath(info.path);
     render();
     shellHooks.documentChanged.emit(info);
-    void call(commands.renderFrame());
+    void paintFrame();
   }
 
   const undoBtn = mkButton("Undo", "Undo (Ctrl+Z)", () => void self.undo());
@@ -289,6 +309,8 @@ export async function initLifecycle(): Promise<Lifecycle> {
   // Enable Undo and Redo only when the history has a step to run (Req 4.4).
   const unlistenHistory = await events.historyChanged.listen((e) => setHistory(e.payload.can_undo, e.payload.can_redo));
   disposers.push(unlistenHistory);
+
+  disposers.push(await watchSelection());
 
   // Autosave: the backend decides when the interval has passed and whether the document is dirty.
   const timer = setInterval(() => void call(commands.autosaveTick()), AUTOSAVE_POLL_MS);

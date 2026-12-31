@@ -1,3 +1,4 @@
+import { paintFrame } from "./canvas";
 import { commands, type BitmapDto, type TraceLayerDto, type TracePresetDto } from "./bindings";
 import { call } from "./bridge";
 import { el } from "./dom";
@@ -110,7 +111,7 @@ export function createTracePanel(): HTMLElement {
     if (!source) return;
     const vp = store.state.viewport;
     const id = await applyTrace(source, preset(), (80 - vp.pan_x) / vp.zoom, (80 - vp.pan_y) / vp.zoom);
-    if (id !== undefined) await call(commands.renderFrame());
+    if (id !== undefined) await paintFrame();
   };
   syncRange();
   return root;

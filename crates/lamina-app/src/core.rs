@@ -64,6 +64,7 @@ pub mod tables;
 pub mod text;
 pub mod tokens;
 pub mod tracecode;
+pub mod frame;
 pub mod ux;
 pub mod viewfx;
 
@@ -110,6 +111,7 @@ pub struct AppCore {
     prepress: prepress::PrepressState,
     ux: ux::UxState,
     viewfx: viewfx::ViewFxState,
+    frame: frame::FrameState,
     jobs: lamina_doc::jobs::JobRunner,
 }
 
@@ -158,6 +160,7 @@ impl AppCore {
             prepress: Default::default(),
             ux: Default::default(),
             viewfx: Default::default(),
+            frame: Default::default(),
             jobs: Default::default(),
         };
         core.init_prototype_view();

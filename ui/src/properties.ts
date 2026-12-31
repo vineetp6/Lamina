@@ -1,3 +1,4 @@
+import { paintFrame } from "./canvas";
 import { commands, type BlendModeDto, type CapDto, type FillDto, type JoinDto, type StrokeDto } from "./bindings";
 import { call } from "./bridge";
 import { el, hexToRgb, rgbaToHex } from "./dom";
@@ -27,7 +28,7 @@ export function createPropertiesPanel(): HTMLElement {
           : ({ kind: "Stroke", value: strokeOn ? stroke : null } as const);
       await call(commands.setNodeProperty(id, property));
     }
-    await call(commands.renderFrame());
+    await paintFrame();
   };
 
   const row = (label: string, ...controls: HTMLElement[]) => {
@@ -92,7 +93,7 @@ export function createPropertiesPanel(): HTMLElement {
   const compositing = { opacity: 1, fill_opacity: 1, blend: "Normal" as BlendModeDto };
   const applyProp = async (property: Parameters<typeof commands.setNodeProperty>[1]) => {
     for (const id of store.state.selection) await call(commands.setNodeProperty(id, property));
-    await call(commands.renderFrame());
+    await paintFrame();
   };
   const slider = (value: number, title: string, on: (v: number) => void) => {
     const s = el("input");

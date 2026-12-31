@@ -1,3 +1,4 @@
+import { paintFrame } from "./canvas";
 import { commands, type BridgeError, type Result } from "./bindings";
 import { call } from "./bridge";
 import { el } from "./dom";
@@ -66,7 +67,7 @@ export async function probe<T>(p: Promise<Result<T, BridgeError>>): Promise<T | 
 }
 
 export async function redraw(): Promise<void> {
-  await call(commands.renderFrame());
+  await paintFrame();
 }
 
 /** The world point at the middle of the viewport. */

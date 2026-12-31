@@ -1077,6 +1077,7 @@ mod tests {
     /// Needs an adapter; skips on machines without one.
     #[test]
     fn a_frame_renders_to_the_play_canvas_size() {
+        let _gpu = crate::gpu_guard::lock();
         if OffscreenRenderer::try_new().is_none() {
             eprintln!("SKIPPED: no wgpu adapter available on this machine");
             return;

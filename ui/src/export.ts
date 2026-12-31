@@ -4,6 +4,7 @@ import { call } from "./bridge";
 import { el } from "./dom";
 import { getSlots, shellHooks } from "./hooks";
 import { awaitJob } from "./jobs";
+import { runExport as runAnyExport } from "./saveas";
 
 export const MIN_PRECISION = 0;
 export const MAX_PRECISION = 6;
@@ -159,7 +160,7 @@ function isTextTarget(t: EventTarget | null): boolean {
 }
 
 /**
- * Adds the "Export SVG" toolbar button and Ctrl/Cmd+Shift+E shortcut. Call after `mountShell`
+ * Adds the "Export" toolbar button and Ctrl/Cmd+Shift+E shortcut. Call after `mountShell`
  * has resolved. Returns a function that removes the shortcut listener.
  */
 export function initExport(): () => void {
@@ -168,21 +169,14 @@ export function initExport(): () => void {
     if (open) return;
     open = true;
     try {
-      const rows = await call(commands.getLayers());
-      if (!rows) return;
-      const artboard = pickArtboard(rows);
-      if (artboard === null) {
-        shellHooks.notify.emit({ level: "Error", message: "Add an artboard before exporting." });
-        return;
-      }
-      await openExportDialog({ artboard });
+      await runAnyExport();
     } finally {
       open = false;
     }
   };
 
-  const btn = el("button", "tool-btn", "Export SVG");
-  btn.title = "Export SVG (Ctrl+Shift+E)";
+  const btn = el("button", "tool-btn", "Export");
+  btn.title = "Export as PNG, JPEG, WebP, AVIF, SVG or PDF (Ctrl+Shift+E)";
   btn.addEventListener("click", () => void run());
   getSlots().toolbarActions.append(btn);
 

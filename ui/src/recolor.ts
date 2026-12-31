@@ -1,3 +1,4 @@
+import { paintFrame } from "./canvas";
 import { commands, type HarmonyDto, type HarmonyMoveDto, type RecolorPreviewDto } from "./bindings";
 import { call } from "./bridge";
 import { el, rgbaToHex } from "./dom";
@@ -124,7 +125,7 @@ export function createRecolorPanel(): HTMLElement {
     if (ids.length === 0) return;
     if ((await call(commands.recolorApply(ids, move(), lockBox.checked))) === undefined) return;
     reset.click();
-    await call(commands.renderFrame());
+    await paintFrame();
     await preview();
   };
 

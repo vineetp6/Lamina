@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use lamina_layout::NodeGeom;
-use lamina_render::{graph_with_tokens, FrameStatus, PreviewOverlay, RenderError, RenderOptions, Renderer};
+use lamina_render::{graph_with_tokens, FrameStatus, PreviewOverlay, RenderError, RenderOptions, Renderer, Scene};
 use lamina_scene::{NodeId, NodeKind, SceneGraph};
 use lamina_system::bindings::BindingResolver;
 use lamina_system::resolve::TokenError;
@@ -41,6 +41,12 @@ impl AppCore {
     /// Builds the scene from the token-bound graph with a live resize preview applied, and presents it.
     /// Auto-layout is solved by the builder on every frame, so edits to it need no invalidation.
     pub(super) fn render_scene(&mut self, renderer: &mut Renderer, opts: &RenderOptions, overlay: Option<&PreviewOverlay>) -> Result<FrameStatus, RenderError> {
+        let scene = self.build_scene(opts, overlay);
+        renderer.render(&scene)
+    }
+
+    /// Builds the viewport scene (screen space, CSS pixels) from the token-bound graph.
+    pub(super) fn build_scene(&mut self, opts: &RenderOptions, overlay: Option<&PreviewOverlay>) -> Scene {
         // The model owns the graph while the token resolver reads it.
         std::mem::swap(&mut self.doc.graph, &mut self.model.model.graph);
         let real = self
@@ -63,7 +69,7 @@ impl AppCore {
         }
         std::mem::swap(&mut self.doc.graph, &mut self.model.model.graph);
         self.report_token_errors(errors);
-        renderer.render(&scene)
+        scene
     }
 
     /// Queues a notification for each token error that was not reported before. An error that

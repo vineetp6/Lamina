@@ -40,6 +40,7 @@ pub use softproof::{intent_of, ProofError, ProofOptions, ProofPass, ProofStats};
 pub use table_draw::{draw_slice, table_slices, TableDrawer, TableStats};
 pub use text_draw::{TextDrawer, TextStats};
 pub use token_bind::graph_with_tokens;
+pub use vello::Scene;
 
 use kurbo::{Point, Size, Vec2};
 

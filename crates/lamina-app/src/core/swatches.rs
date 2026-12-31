@@ -224,6 +224,14 @@ impl AppCore {
             .ok_or_else(|| BridgeError::invalid(format!("swatch {id} does not exist")))
     }
 
+    /// Refuses a swatch whose name and colour match one already in the document.
+    fn refuse_duplicate(&self, name: &str, color: Rgba) -> Result<()> {
+        if self.swatches.items.iter().any(|s| s.name == name && s.color == color) {
+            return Err(BridgeError::invalid(format!("\"{name}\" is already in the document swatches")));
+        }
+        Ok(())
+    }
+
     /// The session swatch list, for the brand guideline generator.
     pub(super) fn swatch_items(&self) -> Vec<Swatch> {
         self.swatches.items.clone()
@@ -263,6 +271,7 @@ impl AppCore {
     pub fn create_swatch(&mut self, name: &str, color: RgbaDto, global: bool) -> Result<SwatchDto> {
         let name = name_in(name)?;
         let color = rgba_in(color)?;
+        self.refuse_duplicate(&name, color)?;
         let id = self.swatches.alloc();
         let sw = Swatch { id, name, color, global };
         let dto = self.swatch_dto(&sw);
@@ -355,6 +364,7 @@ impl AppCore {
             .ok_or_else(|| BridgeError::invalid("the swatch book has no such entry"))?;
         let c = entry.to_rgb();
         let color = Rgba::new(c.r as f32, c.g as f32, c.b as f32, 1.0);
+        self.refuse_duplicate(&entry.name, color)?;
         let id = self.swatches.alloc();
         let sw = Swatch { id, name: entry.name.clone(), color, global: true };
         let dto = self.swatch_dto(&sw);
@@ -504,6 +514,28 @@ mod tests {
         assert!(sw.global);
         assert!(c.add_book_swatch("My Book", 999).is_err());
         assert!(c.export_swatch_book("Nope").is_err());
+    }
+
+    #[test]
+    fn new_and_opened_documents_have_no_swatches_and_duplicates_are_refused() {
+        let mut c = AppCore::new();
+        let book = c.list_swatch_books()[0].name.clone();
+        assert!(c.list_swatches().is_empty(), "a new document starts with no swatches");
+        let first = c.add_book_swatch(&book, 0).unwrap();
+        assert!(c.add_book_swatch(&book, 0).is_err(), "same name and colour");
+        assert!(c.create_swatch(&first.name, first.color, true).is_err());
+        assert_eq!(c.list_swatches().len(), 1);
+        // Opening a saved file and creating a new document never add swatches.
+        let dir = std::env::temp_dir().join(format!("lamina-sw-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("a.lamina");
+        c.save_document(Some(&path.to_string_lossy())).unwrap();
+        c.open_document(&path.to_string_lossy()).unwrap();
+        assert!(c.list_swatches().is_empty(), "opening adds no swatches");
+        c.add_book_swatch(&book, 0).unwrap();
+        c.new_document().unwrap();
+        assert!(c.list_swatches().is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

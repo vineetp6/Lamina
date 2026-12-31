@@ -1,3 +1,4 @@
+import { paintFrame } from "./canvas";
 import {
   commands,
   type BlendSpacingDto,
@@ -85,7 +86,7 @@ export function createPatternBlendPanel(): HTMLElement {
     const r = request();
     if (!r) return;
     await call(commands.patternApply(r.target, r.req, null));
-    await call(commands.renderFrame());
+    await paintFrame();
   };
   for (const c of [layout, tileW, tileH]) c.onchange = () => void refreshPreview();
   store.on("selection", () => void refreshPreview());
@@ -108,14 +109,14 @@ export function createPatternBlendPanel(): HTMLElement {
   blendBtn.onclick = async () => {
     const [n, s] = params();
     await call(commands.blendCreate(store.state.selection, n, s));
-    await call(commands.renderFrame());
+    await paintFrame();
   };
   updateBtn.onclick = async () => {
     const id = store.state.selection[0];
     if (id === undefined) return;
     const [n, s] = params();
     await call(commands.blendUpdate(id, n, s));
-    await call(commands.renderFrame());
+    await paintFrame();
   };
   // Show the settings of a selected blend group.
   store.on("selection", async () => {
