@@ -203,12 +203,10 @@ export async function mountShell(root: HTMLElement): Promise<void> {
     ...phase2.map(([id, p]) => sectionOf(id, p)),
     createResetLayoutButton(),
   );
-  // Boolean operations sit in the tool bar next to the tools.
-  const boolean = createBooleanToolbar();
-  toolbar.root.insertBefore(boolean, toolbar.actions);
-  // Play Mode starts from the tool bar of the UI / Prototype workspace.
-  toolbar.root.insertBefore(createPlayButton(), toolbar.actions);
-  registerPanel("boolean", boolean);
+  // Boolean operations are a group in the Properties panel, shown while two or more shapes are selected.
+  properties.append(createBooleanToolbar());
+  // Play Mode starts from the tool row of the UI / Prototype workspace.
+  toolbar.tools.append(createPlayButton());
   const main = el("div", "main");
   main.append(grid, side);
 

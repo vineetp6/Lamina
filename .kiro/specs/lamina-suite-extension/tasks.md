@@ -354,6 +354,13 @@ Work proceeds in the order of the six-phase plan. Each phase ends with a checkpo
     - _Requirements: 7.2, 21.1, 21.2_
   - [x] 8.4 Checkpoint: post-release fixes
     - Ensure all tests pass, ask the user if questions arise.
+- [x] 9. Toolbar and layout polish from the second run
+  - [x] 9.1 Fix the toolbar overflow and layer labels
+    - The toolbar is wider than the window: the file buttons (Import image, New, Open, Save, Undo, Redo, Export) and the document title are pushed off the right edge and cannot be reached, and the workspace buttons are tall wrapped blocks. Restructure into a two-row header: row 1 holds the app menu strip with workspace tabs on the left and the file and history buttons plus the document title pinned on the right (always visible, never pushed out); row 2 holds the tools for the active workspace, wrapping or scrolling horizontally with small overflow arrows, never hiding the file buttons
+    - Move the Boolean buttons (Union, Subtract, Intersect, Exclude, Divide, Keep sources) out of the main toolbar into the Properties area or a compact group shown only when two or more shapes are selected
+    - Show the real node kind in the Layers panel (Artboard, Group, Path, Text, Frame, Raster ...) instead of "Grp" for an Artboard
+    - Check the layout at 1024x600, 1280x720 and 1920x1080 window widths
+    - _Requirements: 7.1, 7.2_
 ## Task Dependency Graph
 
 ```json
@@ -390,7 +397,8 @@ Work proceeds in the order of the six-phase plan. Each phase ends with a checkpo
     { "id": 28, "tasks": ["7.6", "7.13", "7.16"] },
     { "id": 29, "tasks": ["7.17"] },
     { "id": 30, "tasks": ["8.1", "8.2", "8.3"] },
-    { "id": 31, "tasks": ["8.4"] }
+    { "id": 31, "tasks": ["8.4"] },
+    { "id": 32, "tasks": ["9.1"] }
   ]
 }
 ```
@@ -402,5 +410,6 @@ Work proceeds in the order of the six-phase plan. Each phase ends with a checkpo
 - Checkpoint tasks (1.11, 2.11, 3.17, 4.19, 5.14, 6.12, 7.17) mark the end of each phase and are run after the tasks that precede them.
 - Headless crates must not depend on wgpu or Tauri. Only `lamina-render` uses wgpu and only `lamina-app` uses Tauri.
 - Optional provider interfaces (`SyncProvider`, `Inpainter`, `FileDialog`) must default to a working "none" implementation so the app runs with no network or cloud service.
+
 
 

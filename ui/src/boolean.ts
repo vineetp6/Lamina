@@ -6,11 +6,13 @@ import { store } from "./state";
 const OPS: BooleanOpDto[] = ["Union", "Subtract", "Intersect", "Exclude", "Divide"];
 
 /**
- * Boolean toolbar (Req 10). Each button combines the current selection as one undoable step.
+ * Boolean group (Req 10), shown in the Properties panel while two or more shapes are selected. Each button combines the current selection as one undoable step.
  * With "Keep sources" on, the sources stay and the result updates when they change.
  */
 export function createBooleanToolbar(): HTMLElement {
   const bar = el("div", "boolean-toolbar");
+  bar.append(el("h3", "boolean-title", "Boolean"));
+  const ops = el("div", "boolean-ops");
   const toggle = el("input");
   toggle.type = "checkbox";
   toggle.id = "boolean-non-destructive";
@@ -26,12 +28,16 @@ export function createBooleanToolbar(): HTMLElement {
 
   const refresh = () => {
     const enough = store.state.selection.length >= 2;
+    bar.hidden = !enough;
     for (const b of buttons) b.disabled = !enough;
   };
   store.on("selection", refresh);
   refresh();
 
-  bar.append(...buttons, toggle, label);
+  ops.append(...buttons);
+  const keep = el("div", "boolean-keep");
+  keep.append(toggle, label);
+  bar.append(ops, keep);
   return bar;
 }
 

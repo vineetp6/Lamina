@@ -22,11 +22,19 @@ const TOOLS: Array<{ tool: ToolDto; label: string; title: string }> = [
   { tool: "Text", label: "Text", title: "Text: click the page to add a text frame" },
 ];
 
-/** Tool bar. `actions` is the slot that lifecycle and export modules fill. */
-export function createToolbar(): { root: HTMLElement; actions: HTMLElement } {
+/**
+ * Two-row header. Row 1: workspace tabs on the left and the pinned file group (`actions`, filled by
+ * the lifecycle and export modules) on the right. Row 2: the tools of the active workspace in a
+ * single scrolling line (`tools`), with the view toggles pinned at its right end.
+ */
+export function createToolbar(): { root: HTMLElement; actions: HTMLElement; tools: HTMLElement } {
   const root = el("div", "toolbar");
+  const top = el("div", "toolbar-top");
+  const bottom = el("div", "toolbar-bottom");
   const buttons = new Map<ToolDto, HTMLButtonElement>();
   const group = el("div", "tool-group");
+  const tools = el("div", "toolbar-tools");
+  tools.append(group);
   for (const t of TOOLS) {
     const b = el("button", "tool-btn", t.label);
     b.title = t.title;
@@ -65,6 +73,10 @@ export function createToolbar(): { root: HTMLElement; actions: HTMLElement } {
   });
 
   const actions = el("div", "toolbar-actions");
-  root.append(createWorkspaceSwitcher(), group, grid, wire, actions);
-  return { root, actions };
+  const views = el("div", "toolbar-views");
+  views.append(grid, wire);
+  top.append(createWorkspaceSwitcher(), actions);
+  bottom.append(tools, views);
+  root.append(top, bottom);
+  return { root, actions, tools };
 }

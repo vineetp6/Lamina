@@ -4,13 +4,24 @@ import { call } from "./bridge";
 import { el } from "./dom";
 import { store } from "./state";
 
-/** Short badge and tooltip for the layer kinds the Pixel workspace shows. */
+/** Badge text and tooltip per layer kind. The badge shows the real node kind, not an abbreviation. */
 export const KIND_BADGES: Record<LayerKindDto, { badge: string; title: string }> = {
-  Raster: { badge: "Px", title: "Raster layer" },
-  Adjustment: { badge: "Adj", title: "Adjustment layer" },
-  SmartContainer: { badge: "Sm", title: "Smart container" },
-  Group: { badge: "Grp", title: "Group" },
-  Vector: { badge: "Vec", title: "Vector" },
+  Raster: { badge: "Raster", title: "Raster layer" },
+  Adjustment: { badge: "Adjustment", title: "Adjustment layer" },
+  SmartContainer: { badge: "Smart container", title: "Smart container" },
+  Group: { badge: "Group", title: "Group" },
+  Vector: { badge: "Path", title: "Vector path" },
+  Artboard: { badge: "Artboard", title: "Artboard" },
+  Page: { badge: "Page", title: "Page" },
+  Frame: { badge: "Frame", title: "Frame" },
+  Section: { badge: "Section", title: "Section" },
+  Text: { badge: "Text", title: "Text frame" },
+  Component: { badge: "Component", title: "Component" },
+  Instance: { badge: "Instance", title: "Component instance" },
+  Symbol: { badge: "Symbol", title: "Symbol instance" },
+  Connector: { badge: "Connector", title: "Connector" },
+  Table: { badge: "Table", title: "Table" },
+  Dieline: { badge: "Dieline", title: "Dieline" },
   Other: { badge: "", title: "" },
 };
 

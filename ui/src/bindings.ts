@@ -3704,7 +3704,7 @@ export type KeyDto = { kind: "Escape" } | { kind: "Enter" } | { kind: "Delete" }
 /**
  * Kind of a layers panel row.
  */
-export type LayerKindDto = "Raster" | "Adjustment" | "SmartContainer" | "Group" | "Vector" | "Other"
+export type LayerKindDto = "Raster" | "Adjustment" | "SmartContainer" | "Group" | "Vector" | "Other" | "Artboard" | "Page" | "Frame" | "Section" | "Text" | "Component" | "Instance" | "Symbol" | "Connector" | "Table" | "Dieline"
 export type LayerRowDto = { id: number; depth: number; name: string; visible: boolean; locked: boolean; kind: LayerKindDto; 
 /**
  * For a Section: whether it is collapsed. Null for other rows.

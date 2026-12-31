@@ -183,6 +183,17 @@ pub enum LayerKindDto {
     Group,
     Vector,
     Other,
+    Artboard,
+    Page,
+    Frame,
+    Section,
+    Text,
+    Component,
+    Instance,
+    Symbol,
+    Connector,
+    Table,
+    Dieline,
 }
 
 impl From<LayerKind> for LayerKindDto {
@@ -194,6 +205,17 @@ impl From<LayerKind> for LayerKindDto {
             LayerKind::Group => Self::Group,
             LayerKind::Vector => Self::Vector,
             LayerKind::Other => Self::Other,
+            LayerKind::Artboard => Self::Artboard,
+            LayerKind::Page => Self::Page,
+            LayerKind::Frame => Self::Frame,
+            LayerKind::Section => Self::Section,
+            LayerKind::Text => Self::Text,
+            LayerKind::Component => Self::Component,
+            LayerKind::Instance => Self::Instance,
+            LayerKind::Symbol => Self::Symbol,
+            LayerKind::Connector => Self::Connector,
+            LayerKind::Table => Self::Table,
+            LayerKind::Dieline => Self::Dieline,
         }
     }
 }

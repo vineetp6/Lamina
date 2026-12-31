@@ -351,6 +351,17 @@ pub enum LayerKind {
     Group,
     Vector,
     Other,
+    Artboard,
+    Page,
+    Frame,
+    Section,
+    Text,
+    Component,
+    Instance,
+    Symbol,
+    Connector,
+    Table,
+    Dieline,
 }
 
 impl LayerKind {
@@ -359,9 +370,19 @@ impl LayerKind {
             NodeKind::RasterLayer { .. } => Self::Raster,
             NodeKind::Adjustment { .. } => Self::Adjustment,
             NodeKind::SmartContainer { .. } => Self::SmartContainer,
-            NodeKind::Group | NodeKind::Artboard { .. } | NodeKind::Frame { .. } | NodeKind::Section { .. } => Self::Group,
+            NodeKind::Group => Self::Group,
+            NodeKind::Artboard { .. } => Self::Artboard,
+            NodeKind::Frame { .. } => Self::Frame,
+            NodeKind::Section { .. } => Self::Section,
+            NodeKind::Page { .. } => Self::Page,
             NodeKind::VectorPath { .. } => Self::Vector,
-            _ => Self::Other,
+            NodeKind::TextFrame { .. } => Self::Text,
+            NodeKind::Component { .. } => Self::Component,
+            NodeKind::Instance { .. } => Self::Instance,
+            NodeKind::SymbolInstance { .. } => Self::Symbol,
+            NodeKind::Connector { .. } => Self::Connector,
+            NodeKind::Table { .. } => Self::Table,
+            NodeKind::Dieline { .. } => Self::Dieline,
         }
     }
 }

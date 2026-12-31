@@ -52,6 +52,8 @@ export type PanelId =
 interface WorkspaceDef {
   id: WorkspaceId;
   label: string;
+  /** Short tab text, so the tab row stays on one line. The full name is the tooltip. */
+  short: string;
   /** Tools shown in this workspace. Select and DirectSelection are always shown. */
   tools: ToolDto[];
   /** Panels shown in this workspace. Layers is always shown so every node stays selectable. */
@@ -90,11 +92,11 @@ const UI_PANELS: PanelId[] = ["autolayout", "constraints", "components", "tokens
 const PREPRESS_PANELS: PanelId[] = ["inspect", "preflight", "separations", "package", "pdfexport", "slices", "dielines", "a11y", "colour"];
 
 export const WORKSPACES: WorkspaceDef[] = [
-  { id: "Vector", label: "Vector", tools: [...ALWAYS_TOOLS, "QuickPen", ...SHAPES, ...CRAFT], panels: ["properties", "layers", ...VECTOR_PANELS, "tokens", "slices"] },
-  { id: "Pixel", label: "Pixel", tools: [...ALWAYS_TOOLS, "QuickPen", "Line"], panels: ["properties", "layers", "swatches", "selection", "brush", "retouch", "adjustments", "effects", "mockup", "masks", "channels"] },
-  { id: "Layout", label: "Layout", tools: [...ALWAYS_TOOLS, "Text", "Rectangle", "RoundedRectangle", "Line"], panels: ["properties", "layers", "swatches", ...LAYOUT_PANELS] },
-  { id: "UiPrototype", label: "UI / Prototype", tools: [...ALWAYS_TOOLS, "Frame", "Rectangle", "RoundedRectangle", "Ellipse", "Line"], panels: ["properties", "layers", "swatches", ...UI_PANELS] },
-  { id: "InspectPrepress", label: "Inspect / Prepress", tools: [...ALWAYS_TOOLS], panels: ["properties", "layers", "swatches", ...PREPRESS_PANELS] },
+  { id: "Vector", label: "Vector", short: "Vector", tools: [...ALWAYS_TOOLS, "QuickPen", ...SHAPES, ...CRAFT], panels: ["properties", "layers", ...VECTOR_PANELS, "tokens", "slices"] },
+  { id: "Pixel", label: "Pixel", short: "Pixel", tools: [...ALWAYS_TOOLS, "QuickPen", "Line"], panels: ["properties", "layers", "swatches", "selection", "brush", "retouch", "adjustments", "effects", "mockup", "masks", "channels"] },
+  { id: "Layout", label: "Layout", short: "Layout", tools: [...ALWAYS_TOOLS, "Text", "Rectangle", "RoundedRectangle", "Line"], panels: ["properties", "layers", "swatches", ...LAYOUT_PANELS] },
+  { id: "UiPrototype", label: "UI / Prototype", short: "UI", tools: [...ALWAYS_TOOLS, "Frame", "Rectangle", "RoundedRectangle", "Ellipse", "Line"], panels: ["properties", "layers", "swatches", ...UI_PANELS] },
+  { id: "InspectPrepress", label: "Inspect / Prepress", short: "Inspect", tools: [...ALWAYS_TOOLS], panels: ["properties", "layers", "swatches", ...PREPRESS_PANELS] },
 ];
 
 const DEFAULT: WorkspaceId = "Vector";
@@ -153,7 +155,7 @@ export function createWorkspaceSwitcher(): HTMLElement {
   const buttons = new Map<WorkspaceId, HTMLButtonElement>();
   const sync = () => buttons.forEach((b, id) => b.classList.toggle("active", id === current));
   for (const w of WORKSPACES) {
-    const b = el("button", "tool-btn", w.label);
+    const b = el("button", "tool-btn ws-tab", w.short);
     b.title = `${w.label} workspace`;
     b.addEventListener("click", async () => {
       await switchWorkspace(w.id);
