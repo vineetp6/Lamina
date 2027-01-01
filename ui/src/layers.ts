@@ -1,4 +1,4 @@
-import { paintFrame } from "./canvas";
+﻿import { paintFrame } from "./canvas";
 import { commands, type LayerKindDto } from "./bindings";
 import { call } from "./bridge";
 import { el } from "./dom";
@@ -47,14 +47,14 @@ export function createLayersPanel(): HTMLElement {
       li.classList.toggle("selected", selected.has(row.id));
       li.classList.toggle("hidden-node", !row.visible);
 
-      const vis = el("button", "icon-btn", row.visible ? "👁" : "–");
+      const vis = el("button", "icon-btn", row.visible ? "ðŸ‘" : "â€“");
       vis.title = row.visible ? "Hide" : "Show";
       vis.addEventListener("click", async (e) => {
         e.stopPropagation();
         await call(commands.setNodeProperty(row.id, { kind: "Visible", value: !row.visible }));
         await paintFrame();
       });
-      const lock = el("button", "icon-btn", row.locked ? "🔒" : "🔓");
+      const lock = el("button", "icon-btn", row.locked ? "ðŸ”’" : "ðŸ”“");
       lock.title = row.locked ? "Unlock" : "Lock";
       lock.addEventListener("click", async (e) => {
         e.stopPropagation();
@@ -65,6 +65,8 @@ export function createLayersPanel(): HTMLElement {
       const info = KIND_BADGES[row.kind];
       const kind = el("span", `kind-badge kind-${row.kind.toLowerCase()}`, info.badge);
       kind.title = info.title;
+      // Hide the badge when its text is already in the node name (e.g. "Artboard" in "Artboard 1").
+      kind.hidden = info.badge !== "" && row.name.toLowerCase().startsWith(info.badge.toLowerCase());
       li.append(vis, lock, kind, name);
       li.addEventListener("click", async (e) => {
         const ids = e.ctrlKey || e.metaKey
@@ -82,3 +84,4 @@ export function createLayersPanel(): HTMLElement {
   render();
   return root;
 }
+
